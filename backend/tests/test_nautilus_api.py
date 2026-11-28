@@ -174,6 +174,27 @@ class NautilusAPITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.ingest(invalid)).status_code, 422)
         self.assertEqual((await self.ingest(packet("ETH"), "BTC")).status_code, 422)
 
+    async def test_shape_first_01127_display_publisher_identity(self):
+        # Exact new PAPER identity is valid; arbitrary similar names are not.
+        data = packet()
+        new_version = "0.0.11.27_SHAPE_FIRST_CONNECTED_PAPER"
+        data["application"]["engine_version"] = new_version
+        data["run"]["version"] = new_version
+        accepted = await self.ingest(data)
+        self.assertEqual(accepted.status_code, 200)
+        self.assertTrue(accepted.json()["accepted"])
+        snapshot = await self.client.get("/api/nautilus/bots/BTC", headers=HEADERS)
+        self.assertEqual(snapshot.status_code, 200)
+        self.assertEqual(snapshot.json()["snapshot"]["application"]["engine_version"], new_version)
+
+        mismatched = deepcopy(data)
+        mismatched["run"]["version"] = "0.0.10.12_PAPER_ONLY"
+        self.assertEqual((await self.ingest(mismatched)).status_code, 422)
+        arbitrary = deepcopy(data)
+        arbitrary["application"]["engine_version"] = "0.0.11.27_UNVERIFIED_CONNECTED_PAPER"
+        arbitrary["run"]["version"] = arbitrary["application"]["engine_version"]
+        self.assertEqual((await self.ingest(arbitrary)).status_code, 422)
+
     async def test_chat_is_asset_scoped_and_author_is_server_owned(self):
         response = await self.client.post("/api/nautilus/chat/BTC", headers=HEADERS, json={"text": "<b>Hello</b><script>doBadThing()</script>\x00 team"})
         self.assertEqual(response.status_code, 200)
