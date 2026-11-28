@@ -242,8 +242,13 @@ def sanitize_snapshot(packet, asset, now=None):
     if packet["asset"].get("symbol") != asset:
         _error(422, "The snapshot asset does not match this publisher route.")
     version = packet["application"].get("engine_version")
-    if not isinstance(version, str) or not version.endswith("_PAPER_ONLY"):
-        _error(422, "The native engine must identify a PAPER_ONLY build.")
+    # The 0.0.11.27 shape-first Commander uses an explicit PAPER identity
+    # rather than the legacy _PAPER_ONLY suffix. Allow only that exact build.
+    shape_first_version = "0.0.11.27_SHAPE_FIRST_CONNECTED_PAPER"
+    if not isinstance(version, str) or not (version.endswith("_PAPER_ONLY") or version == shape_first_version):
+        _error(422, "The native engine must identify a supported PAPER build.")
+    if version == shape_first_version and packet["run"].get("version") != version:
+        _error(422, "The shape-first run identity must match its PAPER engine.")
     for value in (packet.get("server_now"), packet["run"].get("updated")):
         if not _number(value) or value <= 0 or value > now + MAX_CLOCK_SKEW:
             _error(422, "The snapshot source timestamp is invalid or ahead of the server.")
