@@ -61,8 +61,12 @@ def parsed_time(value):
 
 
 def valid_ticker(asset, ticker):
-    return (asset in ASSETS and isinstance(ticker, str) and len(ticker) <= 128
-            and re.fullmatch(r"KX" + asset + r"15M-[A-Z0-9]+(?:-[A-Z0-9]+)*", ticker) is not None)
+    if asset not in ASSETS or not isinstance(ticker, str) or len(ticker) > 128:
+        return False
+    # BTC 1H uses the separate threshold ladder. The other four assets
+    # remain on the existing 15-minute settlement allowlist.
+    pattern = r"(?:KXBTC15M|KXBTCD)-[A-Z0-9]+(?:-[A-Z0-9]+)*" if asset == "BTC" else r"KX" + asset + r"15M-[A-Z0-9]+(?:-[A-Z0-9]+)*"
+    return re.fullmatch(pattern, ticker) is not None
 
 
 def dollars(value):
