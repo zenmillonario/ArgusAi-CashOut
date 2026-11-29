@@ -138,9 +138,21 @@ GLASS = _fields(
 )
 HEALTH = _fields("status reason updated", latest_gap=GAP)
 QUOTE_VALUES = _fields("yes_bid yes_ask no_bid no_ask ticker verified_at")
+HOURLY_LADDER_ROW = _fields("ticker strike yes_listed_ask no_listed_ask distance selected")
+HOURLY_PLAN = _fields(
+    "status reason side phase ema30_long_units ema30_medium_units entry_location_units "
+    "candle_pattern cheap_below5_qualified max_ask release_stage release_side "
+    "release_reason release_candles release_candle_efficiency ladder_is_listing_only source_at",
+    selected=_fields("ticker strike side role phase verified_ask listed_ask distance "
+                     "runway_ratio ranking_score max_ask"),
+    ladder_observation=_fields("state checked_at source close_at current_hour_count route seen reason",
+                               rows=(HOURLY_LADDER_ROW, 24)),
+    ladder_preview=(_fields("ticker strike side listed_ask phase distance"), 10),
+)
 SNAPSHOT_SCHEMA = _fields(
     "mode readonly version server_now chart_eye_readonly",
     application=_fields("dashboard_build engine_version ui_protocol"),
+    hourly_plan=HOURLY_PLAN,
     run=_fields("name run_id version fresh updated stopped review status pointer_changed"),
     clock=_fields("verified estimated close_ts valid_until status", clock=_fields("continuous")),
     asset=_fields("symbol normalization source_product actual_spot actual_target"),
@@ -242,13 +254,16 @@ def sanitize_snapshot(packet, asset, now=None):
     if packet["asset"].get("symbol") != asset:
         _error(422, "The snapshot asset does not match this publisher route.")
     version = packet["application"].get("engine_version")
-    # The 0.0.11.27 shape-first Commander uses an explicit PAPER identity
-    # rather than the legacy _PAPER_ONLY suffix. Allow only that exact build.
+    # BTC 1H PAPER runs are a separate exact allowlist; every other asset
+    # keeps the existing 15-minute PAPER identity and contract checks.
+    hourly_btc_versions = frozenset(("0.0.11.31_BTC1H_RELEASE_MAIN_PAPER",
+                                      "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER"))
+    hourly_btc = asset == "BTC" and version in hourly_btc_versions
     shape_first_version = "0.0.11.27_SHAPE_FIRST_CONNECTED_PAPER"
-    if not isinstance(version, str) or not (version.endswith("_PAPER_ONLY") or version == shape_first_version):
+    if not isinstance(version, str) or not (version.endswith("_PAPER_ONLY") or version == shape_first_version or hourly_btc):
         _error(422, "The native engine must identify a supported PAPER build.")
-    if version == shape_first_version and packet["run"].get("version") != version:
-        _error(422, "The shape-first run identity must match its PAPER engine.")
+    if (version == shape_first_version or hourly_btc) and packet["run"].get("version") != version:
+        _error(422, "The selected PAPER run identity must match its engine.")
     for value in (packet.get("server_now"), packet["run"].get("updated")):
         if not _number(value) or value <= 0 or value > now + MAX_CLOCK_SKEW:
             _error(422, "The snapshot source timestamp is invalid or ahead of the server.")
@@ -372,7 +387,11 @@ def trusted_quote(document, asset, contract_id, side, action, now=None):
     if market.get("fresh") is not True or not all(_age_current(value, now, MAX_SOURCE_AGE) for value in (packet.get("server_now"), run.get("updated"), market.get("time"))):
         _error(409, "The native source is stale. Wait for a current quote.")
     verified = quote.get("last_verified") or {}
-    if not isinstance(contract_id, str) or not contract_id.startswith("KX" + asset + "15M-") or any(value != contract_id for value in (market.get("ticker"), quote.get("ticker"), verified.get("ticker"))):
+    engine_version = (packet.get("application") or {}).get("engine_version")
+    hourly_btc = asset == "BTC" and engine_version in ("0.0.11.31_BTC1H_RELEASE_MAIN_PAPER",
+                                                        "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER")
+    contract_prefix = "KXBTCD-" if hourly_btc else "KX" + asset + "15M-"
+    if not isinstance(contract_id, str) or not contract_id.startswith(contract_prefix) or any(value != contract_id for value in (market.get("ticker"), quote.get("ticker"), verified.get("ticker"))):
         _error(409, "This contract is no longer the bot's current native market.")
     if side not in ("YES", "NO") or action not in ("buy", "close"):
         _error(422, "Choose YES or NO for this practice order.")
