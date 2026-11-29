@@ -12,7 +12,7 @@ export default function BotTabs({ activeTab, onSelect }) {
         <span className="cashout-asset-symbol asset-stocks"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 3v17h17M7 14l4-5 4 3 5-7M16 5h4v4" /></svg></span><span>Stocks<small>Ticker workspace</small></span>
       </button>
       {BOT_ASSETS.map(asset => <button type="button" key={asset} role="tab" aria-selected={activeTab === `bot-${asset}`} aria-controls="cashout-bot-room" id={`tab-bot-${asset}`} className={`cashout-asset-tab ${activeTab === `bot-${asset}` ? 'active' : ''}`} onClick={() => onSelect(`bot-${asset}`)}>
-        <span className={`cashout-asset-symbol asset-${asset.toLowerCase()}`}>{SYMBOLS[asset]}</span><span>{asset}<small>{ASSET_NAMES[asset]}</small></span>
+        <span className={`cashout-asset-symbol asset-${asset.toLowerCase()}`}>{SYMBOLS[asset]}</span><span>{asset === "BTC" ? "BTC 1H" : asset}<small>{asset === "BTC" ? "Hourly repricing" : ASSET_NAMES[asset]}</small></span>
       </button>)}
     </div>
   </nav>;
