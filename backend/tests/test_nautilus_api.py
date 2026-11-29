@@ -195,6 +195,56 @@ class NautilusAPITests(unittest.IsolatedAsyncioTestCase):
         arbitrary["run"]["version"] = arbitrary["application"]["engine_version"]
         self.assertEqual((await self.ingest(arbitrary)).status_code, 422)
 
+    async def test_btc_hourly_publisher_ladder_and_personal_practice(self):
+        hourly = packet()
+        version = "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER"
+        ticker = "KXBTCD-26NOV2915-T60000"
+        hourly["application"]["engine_version"] = version
+        hourly["run"]["version"] = version
+        hourly["market"]["ticker"] = ticker
+        hourly["market"]["target"] = 60000.0
+        hourly["market"]["close_ts"] = NOW + 1800
+        hourly["quote"]["ticker"] = ticker
+        hourly["quote"]["last_verified"]["ticker"] = ticker
+        hourly["hourly_plan"] = {
+            "status": "ESTABLISHED_EMA30_MAIN", "release_stage": "WAIT",
+            "selected": {"ticker": ticker, "side": "YES", "strike": 60000.0},
+            "ladder_observation": {"state": "CURRENT_LISTINGS", "rows": [
+                {"ticker": ticker, "strike": 60000.0, "yes_listed_ask": 0.20,
+                 "no_listed_ask": 0.82, "selected": True}
+            ]}
+        }
+        response = await self.ingest(hourly)
+        self.assertEqual(response.status_code, 200, response.text)
+        read = await self.client.get("/api/nautilus/bots/BTC", headers=HEADERS)
+        self.assertEqual(read.status_code, 200)
+        self.assertEqual(read.json()["snapshot"]["hourly_plan"]["ladder_observation"]["rows"][0]["strike"], 60000.0)
+        original = await self.account()
+        bought = await self.buy(original, contractId=ticker)
+        self.assertEqual(bought.status_code, 200, bought.text)
+        account = bought.json()["account"]
+        self.assertEqual(account["positions"][0]["contractId"], ticker)
+        self.assertEqual(account["cashUnits"], 75_000_000)
+        # After a verified publisher switch, a 15M ticker cannot use hourly quotes.
+        from_15m = await self.buy(bought.json(), transaction="old-contract", contractId="KXBTC15M-TEST")
+        self.assertEqual(from_15m.status_code, 409)
+        other = packet("ETH")
+        other["application"]["engine_version"] = version
+        other["run"]["version"] = version
+        self.assertEqual((await self.ingest(other, "ETH")).status_code, 422)
+        wrong = deepcopy(hourly)
+        wrong["application"]["engine_version"] = "0.0.11.32_UNVERIFIED_BTC1H_PAPER"
+        self.assertEqual((await self.ingest(wrong)).status_code, 422)
+
+    async def test_btc_hourly_previous_version_is_readonly_compatible(self):
+        hourly = packet()
+        hourly["application"]["engine_version"] = "0.0.11.31_BTC1H_RELEASE_MAIN_PAPER"
+        hourly["run"]["version"] = hourly["application"]["engine_version"]
+        hourly["market"]["ticker"] = "KXBTCD-26NOV2915-T60000"
+        hourly["quote"]["ticker"] = hourly["market"]["ticker"]
+        hourly["quote"]["last_verified"]["ticker"] = hourly["market"]["ticker"]
+        self.assertEqual((await self.ingest(hourly)).status_code, 200)
+
     async def test_chat_is_asset_scoped_and_author_is_server_owned(self):
         response = await self.client.post("/api/nautilus/chat/BTC", headers=HEADERS, json={"text": "<b>Hello</b><script>doBadThing()</script>\x00 team"})
         self.assertEqual(response.status_code, 200)
@@ -327,7 +377,7 @@ class PublisherTests(unittest.TestCase):
             normalize("http://example.test", True)
 
     def test_fixed_five_source_ports_and_redirect_denial(self):
-        self.assertEqual(self.publisher.ASSET_PORTS, {"BTC": 8787, "ETH": 8788, "SOL": 8789, "XRP": 8790, "DOGE": 8791})
+        self.assertEqual(self.publisher.ASSET_PORTS, {"BTC": 8792, "ETH": 8788, "SOL": 8789, "XRP": 8790, "DOGE": 8791})
         with self.assertRaises(self.publisher.HTTPError):
             self.publisher.NoRedirect().redirect_request(SimpleNamespace(full_url="https://example.test"), None, 302, "redirect", {}, "https://other.test")
 
