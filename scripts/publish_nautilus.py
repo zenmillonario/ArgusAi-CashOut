@@ -29,7 +29,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-ASSET_PORTS = {"BTC": 8787, "ETH": 8788, "SOL": 8789, "XRP": 8790, "DOGE": 8791}
+ASSET_PORTS = {"BTC": 8792, "ETH": 8788, "SOL": 8789, "XRP": 8790, "DOGE": 8791}  # BTC 1H only
 MAX_PACKET_BYTES = 4 * 1024 * 1024
 
 
