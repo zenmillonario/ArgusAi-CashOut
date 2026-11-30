@@ -56,7 +56,7 @@ function QuoteInstrument({ side, quotes, status, observedAt }) {
   const note = retained ? `Last verified quote${valid(observedAt) ? ` at ${clock(observedAt)} ET` : ''}. ${status === 'offline' ? 'Feed offline.' : 'Waiting for a current quote.'} Practice waits for a fresh quote.` : status === 'recorded' ? 'Recorded contract quotes.' : status === 'unavailable' ? 'Waiting for verified contract quotes.' : 'Current contract quotes.';
   return <div className={`nw-quote-instrument nw-quote-instrument-${side.toLowerCase()} ${retained ? 'nw-quote-retained' : ''}`} role="group" aria-label={`${side} ${retained ? 'last verified' : 'contract'} quotes`} title={note}>
     <span className="nw-quote-side">{side}</span>
-    <dl><div><dt>Ask</dt><dd className={ask.length > 4 ? 'nw-quote-value-long' : undefined}>{ask}</dd></div><div><dt>Bid</dt><dd className={bid.length > 4 ? 'nw-quote-value-long' : undefined}>{bid}</dd></div></dl>
+    <dl><div><dt>Last ask</dt><dd className={ask.length > 4 ? 'nw-quote-value-long' : undefined}>{ask}</dd></div><div><dt>Last bid</dt><dd className={bid.length > 4 ? 'nw-quote-value-long' : undefined}>{bid}</dd></div></dl>
   </div>;
 }
 
@@ -331,11 +331,11 @@ function PracticeBox({ asset, snapshot, practice = {}, selection, onBuyPractice,
     <div className="nw-practice-balance"><div><span className="nw-eyebrow">Practice equity</span><strong>{currency(practice.equity)}</strong></div><span className={`nw-balance-return ${valid(practice.equity) && practice.equity < 100 ? 'nw-negative' : 'nw-positive'}`}>{valid(practice.equity) ? signedCash(practice.equity - 100) : 'Unpriced'}</span></div>
     <div className="nw-practice-cash"><span>Available cash <b>{currency(practice.cash)}</b></span><span>Realized <b className={practice.realizedPnl < 0 ? 'nw-negative' : ''}>{signedCash(practice.realizedPnl)}</b></span></div>
     <div className="nw-side-selector" role="group" aria-label="Choose practice side">
-      {['YES', 'NO'].map(value => <button type="button" key={value} className={`nw-side-option nw-side-option-${value.toLowerCase()} ${side === value ? 'is-active' : ''}`} aria-pressed={side === value} onClick={() => { setSide(value); setActionError(''); }}><span>{value}</span><strong>{cents(displayQuotes[value.toLowerCase()]?.ask)}</strong><small>ask</small></button>)}
+      {['YES', 'NO'].map(value => <button type="button" key={value} className={`nw-side-option nw-side-option-${value.toLowerCase()} ${side === value ? 'is-active' : ''}`} aria-pressed={side === value} onClick={() => { setSide(value); setActionError(''); }}><span>{value}</span><strong>{cents(displayQuotes[value.toLowerCase()]?.ask)}</strong><small>last ask</small></button>)}
     </div>
     <label className="nw-field-label" htmlFor={`practice-budget-${asset}`}>Practice budget <span>{budgetAssumption}</span></label>
     <div className="nw-budget-row"><div className="nw-money-field"><span>$</span><input id={`practice-budget-${asset}`} aria-label="Practice budget in dollars" type="number" min="0.01" step="0.01" inputMode="decimal" value={budget} onChange={event => { setBudget(event.target.value); setActionError(''); }} /></div><div className="nw-contract-count"><strong>{valid(purchase.quantity) ? purchase.quantity.toLocaleString() : '—'}</strong><span>contracts</span></div></div>
-    <div className="nw-practice-cost"><span>Total <b>{currency(purchase.totalCost)}</b></span><span>Fee <b>{currency(fee)}</b></span><span>Exit bid <b>{cents(displayQuote.bid)}</b></span></div>
+    <div className="nw-practice-cost"><span>Total <b>{currency(purchase.totalCost)}</b></span><span>Fee <b>{currency(fee)}</b></span><span>Last bid <b>{cents(displayQuote.bid)}</b></span></div>
     <button type="button" className={`nw-practice-buy nw-buy-${side.toLowerCase()}`} disabled={!canBuy} onClick={() => runAction(() => onBuyPractice({ asset, contractId: snapshot.contract.id, side, budget: amount }), `${side} practice position opened.`)}><span>{busy ? 'Updating practice…' : `Practice ${side}`}</span><Icon name="arrow" size={18} /></button>
     <p className="nw-practice-hint" aria-live="off">{quoteHint}</p>
     <p className="nw-fee-note">{practice.feeLabel || 'Practice fees are configured separately.'}</p>
