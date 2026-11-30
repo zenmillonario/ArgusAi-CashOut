@@ -919,7 +919,10 @@ class NautilusChart {
   }
   localPoint(e){const r=this.canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
   down(e){
-    const point=this.localPoint(e);
+     // Touch gestures scroll the page rather than freezing and dragging history.
+     // Mouse inspection, wheel zoom and range controls remain available.
+     if(e.pointerType==='touch')return;
+     const point=this.localPoint(e);
     if(point.x>=this.dockLeft&&point.x<=this.plotRight&&Math.abs(point.y-this.divider)>=7){this.canvas.focus();return;}
     if(e.pointerType==='touch'){
       this.touches.set(e.pointerId,point);
@@ -935,7 +938,7 @@ class NautilusChart {
     if(Math.abs(p.y-this.divider)<7)mode='divider';
     const range=this.range;
     this.drag={...p,end:this.end,span:this.viewSpan(),mode,moved:false,range:range?{...range}:null};}
-  move(e){const p=this.localPoint(e);this.pointer=p;
+  move(e){if(e.pointerType==='touch')return;const p=this.localPoint(e);this.pointer=p;
     if(e.pointerType==='touch'&&this.touches.has(e.pointerId)){
       this.touches.set(e.pointerId,p);
       if(this.pinch&&this.touches.size>=2){const [a,b]=[...this.touches.values()],mid=(a.x+b.x)/2;
@@ -954,12 +957,17 @@ class NautilusChart {
     this.canvas.style.cursor=this.drag?'grabbing':this.priceAxisAt(p.x)?'ns-resize':Math.abs(p.y-this.divider)<7?'row-resize':'crosshair';this.requestDraw();
   }
   up(e){
-    if(e.pointerType==='touch'&&this.pinch){this.touches.delete(e.pointerId);if(!this.touches.size)this.pinch=null;this.drag=null;try{this.canvas.releasePointerCapture(e.pointerId);}catch(_){}this.requestDraw();return;}
+     if(e.pointerType==='touch')return;
+     if(e.pointerType==='touch'&&this.pinch){this.touches.delete(e.pointerId);if(!this.touches.size)this.pinch=null;this.drag=null;try{this.canvas.releasePointerCapture(e.pointerId);}catch(_){}this.requestDraw();return;}
     this.touches.delete(e.pointerId);
     if(this.drag&&!this.drag.moved&&this.drag.mode==='pan'){const near=this.tradeMarkerAt(this.localPoint(e),20);if(near)this.onSelect?.(near.trade);}
     this.drag=null;try{this.canvas.releasePointerCapture(e.pointerId);}catch(e){}this.requestDraw();}
   cancelPointer(e){this.touches.delete(e.pointerId);if(!this.touches.size)this.pinch=null;this.drag=null;this.pointer=null;this.tooltip.classList.add('hidden');this.requestDraw();}
-  wheel(e){e.preventDefault();const p=this.localPoint(e),axis=this.priceAxisAt(p.x);
+  wheel(e){
+     // Touch laptops / tablets must never trap the user's page scroll.
+     if(typeof window!=='undefined' && typeof window.matchMedia==='function'
+       && window.matchMedia('(pointer: coarse)').matches)return;
+     e.preventDefault();const p=this.localPoint(e),axis=this.priceAxisAt(p.x);
     if(axis){const r=this.manualY||this.range;
       if(r){const mid=(r.low+r.high)/2,half=(r.high-r.low)/2*Math.exp(e.deltaY*.002),next={low:Math.max(1e-10,mid-half),high:mid+half};
         this.manualY=next;}}
