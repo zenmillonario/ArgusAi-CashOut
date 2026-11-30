@@ -811,3 +811,36 @@
   .nw-cockpit .nw-chart-host { min-height: 325px; }
   .nw-cockpit .nw-hourly-ladder-rows > div { font-size: 13px; }
 }
+
+/* Tablet rail parity: retain the strike ladder, positions and bot trade panels
+   beside the BTC chart at landscape widths, rather than placing them below
+   a full-screen chart. Below 900px, the page scrolls naturally. */
+@media (min-width:900px) and (max-width:1180px) {
+  .nw-cockpit .nw-layout, .nw-cockpit.nw-tv .nw-layout {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) clamp(285px,29vw,325px);
+    grid-template-rows:auto 40px auto;
+    grid-template-areas:"chart sidebar" "chat sidebar" "guide sidebar";
+    align-items:start;
+    gap:9px;
+  }
+  .nw-cockpit .nw-sidebar {
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-width:0;
+    min-height:0;
+    overflow:visible;
+  }
+  .nw-cockpit .nw-sidebar > * {
+    grid-area:auto;
+    width:100%;
+    min-width:0;
+  }
+  .nw-cockpit .nw-chart-panel { min-height:0; }
+  .nw-cockpit .nw-chart-host, .nw-cockpit.nw-tv .nw-chart-host {
+    min-height:clamp(315px,38svh,415px);
+    max-height:clamp(345px,42svh,450px);
+    flex:0 0 auto;
+  }
+}
