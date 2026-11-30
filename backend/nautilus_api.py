@@ -261,8 +261,11 @@ def sanitize_snapshot(packet, asset, now=None):
                                       "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER",
                                                          "0.0.11.33_BTC1H_LATE_BOUNCE_MAIN_PAPER"))
     hourly_btc = asset == "BTC" and version in hourly_btc_versions
-    fade_15m_version = "0.0.11.33_15M_EDGE_FADE_PAPER"
-    supported_fade = asset in ("BTC15M", "ETH", "SOL", "XRP") and version == fade_15m_version
+    allowed_15m_versions = frozenset((
+        "0.0.11.33_15M_EDGE_FADE_PAPER",
+        "0.0.11.34_15M_PROOF_JOIN_PAPER",
+    ))
+    supported_fade = asset in ("BTC15M", "ETH", "SOL", "XRP") and version in allowed_15m_versions
     shape_first_version = "0.0.11.27_SHAPE_FIRST_CONNECTED_PAPER"
     if not isinstance(version, str) or not (version.endswith("_PAPER_ONLY") or version == shape_first_version or hourly_btc or supported_fade):
         _error(422, "The native engine must identify a supported PAPER build.")
