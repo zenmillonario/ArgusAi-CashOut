@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOT_ASSETS, adaptNativeSnapshot } from './snapshotAdapter.js';
+import { readFile } from 'node:fs/promises';
+const source = await readFile(new URL('./snapshotAdapter.js', import.meta.url), 'utf8');
+const { BOT_ASSETS, adaptNativeSnapshot } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('exactly five rooms, hourly and 15m BTC distinct, DOGE hidden', () => {
   assert.deepEqual(BOT_ASSETS, ['BTC','BTC15M','ETH','SOL','XRP']);
