@@ -44,7 +44,7 @@ function Icon({ name, size = 18, ...props }) {
 }
 
 function FeedBadge({ mode, updatedAt, status }) {
-  const labels = { live: 'Live feed', observing: 'PAPER observing', replay: 'Recorded PAPER run', demo: 'Preview · sample data', offline: 'Feed offline', stale: 'Feed delayed' };
+  const labels = { live: 'Live feed', connected: 'PAPER feed connected', observing: 'PAPER observing', replay: 'Recorded PAPER run', demo: 'Preview · sample data', offline: 'Feed offline', stale: 'Feed delayed' };
   return <span className={`nw-feed-badge nw-feed-${mode || 'offline'}`} title={updatedAt ? `Source updated ${clock(updatedAt)}` : 'Waiting for a source update'}><span className="nw-status-dot" />{labels[mode] || status || 'Feed offline'}</span>;
 }
 
@@ -56,7 +56,7 @@ function QuoteInstrument({ side, quotes, status, observedAt }) {
   const note = retained ? `Last verified quote${valid(observedAt) ? ` at ${clock(observedAt)} ET` : ''}. ${status === 'offline' ? 'Feed offline.' : 'Waiting for a current quote.'} Practice waits for a fresh quote.` : status === 'recorded' ? 'Recorded contract quotes.' : status === 'unavailable' ? 'Waiting for verified contract quotes.' : 'Current contract quotes.';
   return <div className={`nw-quote-instrument nw-quote-instrument-${side.toLowerCase()} ${retained ? 'nw-quote-retained' : ''}`} role="group" aria-label={`${side} ${retained ? 'last verified' : 'contract'} quotes`} title={note}>
     <span className="nw-quote-side">{side}</span>
-    <dl><div><dt>{retained ? 'Last ask' : 'Ask'}</dt><dd className={ask.length > 4 ? 'nw-quote-value-long' : undefined}>{ask}</dd></div><div><dt>{retained ? 'Last bid' : 'Bid'}</dt><dd className={bid.length > 4 ? 'nw-quote-value-long' : undefined}>{bid}</dd></div></dl>
+    <dl><div><dt>Last ask</dt><dd className={ask.length > 4 ? 'nw-quote-value-long' : undefined}>{ask}</dd></div><div><dt>Last bid</dt><dd className={bid.length > 4 ? 'nw-quote-value-long' : undefined}>{bid}</dd></div></dl>
   </div>;
 }
 
@@ -293,6 +293,14 @@ function PracticeBox({ asset, snapshot, practice = {}, selection, onBuyPractice,
   const projectedPnl = valid(hypotheticalExit) && hypotheticalExit >= 0 && hypotheticalExit <= 1 && valid(purchase.quantity) && valid(purchase.totalCost) && valid(estimatedExitFee) ? purchase.quantity * hypotheticalExit - estimatedExitFee - purchase.totalCost : null;
   const projectedReturn = valid(projectedPnl) && purchase.totalCost > 0 ? projectedPnl / purchase.totalCost * 100 : null;
   const disabledReason = practice.disabledReason || (practice.ready === false ? 'Loading your practice account…' : null) || purchase.error || (!snapshot?.contract?.id ? 'Waiting for a contract.' : null);
+  // Presentation stability never changes the executable quote: the buy action
+  // remains disabled until the native 3-second quote and budget are valid.
+  const missingAsk = purchase.error === 'Waiting for an available ask quote.'
+    || purchase.error === 'Practice entries need a current bot quote.';
+  const quoteHint = practice.disabledReason
+    || (practice.ready === false ? 'Loading your practice account…'
+      : (!missingAsk && purchase.error) || (!snapshot?.contract?.id ? 'Waiting for a contract.'
+        : 'Practice requires a current verified ask. Quotes refresh automatically.'));
   const busy = pending || practice.busy;
   const canBuy = !busy && !disabledReason && onBuyPractice && purchase.quantity > 0 && purchase.canAfford !== false;
   const budgetAssumption = practice.budgetLabel || (practice.feesIncluded === false || /excluded|not included/i.test(practice.feeLabel || '') ? 'fees excluded' : 'fees included');
@@ -323,13 +331,13 @@ function PracticeBox({ asset, snapshot, practice = {}, selection, onBuyPractice,
     <div className="nw-practice-balance"><div><span className="nw-eyebrow">Practice equity</span><strong>{currency(practice.equity)}</strong></div><span className={`nw-balance-return ${valid(practice.equity) && practice.equity < 100 ? 'nw-negative' : 'nw-positive'}`}>{valid(practice.equity) ? signedCash(practice.equity - 100) : 'Unpriced'}</span></div>
     <div className="nw-practice-cash"><span>Available cash <b>{currency(practice.cash)}</b></span><span>Realized <b className={practice.realizedPnl < 0 ? 'nw-negative' : ''}>{signedCash(practice.realizedPnl)}</b></span></div>
     <div className="nw-side-selector" role="group" aria-label="Choose practice side">
-      {['YES', 'NO'].map(value => <button type="button" key={value} className={`nw-side-option nw-side-option-${value.toLowerCase()} ${side === value ? 'is-active' : ''}`} aria-pressed={side === value} onClick={() => { setSide(value); setActionError(''); }}><span>{value}</span><strong>{cents(displayQuotes[value.toLowerCase()]?.ask)}</strong><small>{retainedQuote ? 'last ask' : 'ask'}</small></button>)}
+      {['YES', 'NO'].map(value => <button type="button" key={value} className={`nw-side-option nw-side-option-${value.toLowerCase()} ${side === value ? 'is-active' : ''}`} aria-pressed={side === value} onClick={() => { setSide(value); setActionError(''); }}><span>{value}</span><strong>{cents(displayQuotes[value.toLowerCase()]?.ask)}</strong><small>last ask</small></button>)}
     </div>
     <label className="nw-field-label" htmlFor={`practice-budget-${asset}`}>Practice budget <span>{budgetAssumption}</span></label>
     <div className="nw-budget-row"><div className="nw-money-field"><span>$</span><input id={`practice-budget-${asset}`} aria-label="Practice budget in dollars" type="number" min="0.01" step="0.01" inputMode="decimal" value={budget} onChange={event => { setBudget(event.target.value); setActionError(''); }} /></div><div className="nw-contract-count"><strong>{valid(purchase.quantity) ? purchase.quantity.toLocaleString() : '—'}</strong><span>contracts</span></div></div>
-    <div className="nw-practice-cost"><span>Total <b>{currency(purchase.totalCost)}</b></span><span>Fee <b>{currency(fee)}</b></span><span>{retainedQuote ? 'Last bid' : 'Exit bid'} <b>{cents(displayQuote.bid)}</b></span></div>
+    <div className="nw-practice-cost"><span>Total <b>{currency(purchase.totalCost)}</b></span><span>Fee <b>{currency(fee)}</b></span><span>Last bid <b>{cents(displayQuote.bid)}</b></span></div>
     <button type="button" className={`nw-practice-buy nw-buy-${side.toLowerCase()}`} disabled={!canBuy} onClick={() => runAction(() => onBuyPractice({ asset, contractId: snapshot.contract.id, side, budget: amount }), `${side} practice position opened.`)}><span>{busy ? 'Updating practice…' : `Practice ${side}`}</span><Icon name="arrow" size={18} /></button>
-    {disabledReason && <p className="nw-practice-hint">{disabledReason}</p>}
+    <p className="nw-practice-hint" aria-live="off">{quoteHint}</p>
     <p className="nw-fee-note">{practice.feeLabel || 'Practice fees are configured separately.'}</p>
     <button type="button" className="nw-calculator-toggle" onClick={() => setCalculatorOpen(!calculatorOpen)} aria-expanded={calculatorOpen}><span>What if I exit at…</span><Icon name="chevron" size={14} style={{ transform: calculatorOpen ? 'rotate(180deg)' : 'none' }} /></button>
     {calculatorOpen && <div className="nw-exit-calculator"><label htmlFor={`practice-exit-${asset}`}>Hypothetical exit price</label><div><div className="nw-money-field"><input id={`practice-exit-${asset}`} type="number" min="0" max="100" step="0.1" inputMode="decimal" placeholder={valid(quote.bid) ? String(Math.round(quote.bid * 1000) / 10) : '0'} value={exitPrice} onChange={event => setExitPrice(event.target.value)} /><span>¢</span></div><strong className={projectedPnl < 0 ? 'nw-negative' : 'nw-positive'}>{signedCash(projectedPnl)}<small>{percent(projectedReturn)}</small></strong></div><p>{valid(estimatedExitFee) ? `Includes ${currency(estimatedExitFee)} estimated exit fee.` : 'An exit-fee estimate is needed to calculate net profit.'}</p></div>}
@@ -541,13 +549,13 @@ export default function BotWorkspace({
   return <div ref={workspaceRef} className={`nw-workspace nw-cockpit ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
     <div className="nw-workspace-toolbar">
       <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{info.name}</h2><span>{asset} / USD</span></div><p>TACHYOS <span> / </span> NAUTILUS</p></div></div>
-      <div className="nw-toolbar-actions"><FeedBadge mode={mode} updatedAt={snapshot.updatedAt} /><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
+      <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
     </div>
     <div className="nw-layout">
       <div className="nw-left-column">
       <section className="nw-panel nw-chart-panel" aria-label={`${asset} Nautilus`}>
         <div className="nw-flight-deck" aria-label={`${asset} market and contract prices`}>
-          <div className="nw-price-instrument"><span className="nw-eyebrow">{mode === 'live' || !valid(latestPrice) ? 'Underlying price' : 'Snapshot price'}</span><div className={`nw-market-price ${priceLabel.length > 10 ? 'nw-market-price-long' : ''}`}>{priceLabel}<span className="nw-market-pair">{asset}</span></div><div className="nw-target-value"><span>{hourlyBTC ? 'Hourly Kalshi strike' : 'Contract target'}</span><strong>{price(snapshot.contract?.target ?? native?.market?.target)}</strong></div></div>
+          <div className="nw-price-instrument"><span className="nw-eyebrow">{snapshot.feedIndicator === 'connected' || mode === 'live' || !valid(latestPrice) ? 'Underlying price' : 'Snapshot price'}</span><div className={`nw-market-price ${priceLabel.length > 10 ? 'nw-market-price-long' : ''}`}>{priceLabel}<span className="nw-market-pair">{asset}</span></div><div className="nw-target-value"><span>{hourlyBTC ? 'Hourly Kalshi strike' : 'Contract target'}</span><strong>{price(snapshot.contract?.target ?? native?.market?.target)}</strong></div></div>
           <QuoteInstrument side="YES" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
           <QuoteInstrument side="NO" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
           <div className={`nw-countdown nw-clock-instrument ${valid(remaining) && remaining <= 60 && !contractClock.ended ? 'nw-clock-urgent' : ''}`}><span className="nw-eyebrow">{timeLabel}</span><strong className={closePeriod ? 'nw-clock-close' : undefined}>{clockValue}{closePeriod && <small> {closePeriod}</small>}</strong><span className="nw-clock-caption">{contractClock.ended ? 'Awaiting next contract' : hourlyBTC ? '1-hour threshold contract' : '15-minute contract'}</span></div>

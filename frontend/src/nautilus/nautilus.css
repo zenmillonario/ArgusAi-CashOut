@@ -1210,3 +1210,29 @@
     flex: 0 0 auto;
   }
 }
+
+/* 2026-11-30: Stable PAPER quote presentation.
+   A visible estimate NEVER authorizes practice buys or closes. */
+.nw-cockpit .nw-feed-connected { color: #8ef0cf; }
+.nw-cockpit .nw-feed-connected .nw-status-dot {
+  background: #65eec7;
+  box-shadow: 0 0 8px #45daa855;
+}
+/* Keep the practice controls in place while 3-second executable quotes rotate.
+   The backend still verifies every practice trade at submit time. */
+.nw-cockpit .nw-practice-hint {
+  display: block;
+  min-height: 35px;
+  padding: 6px 13px 4px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.nw-cockpit .nw-practice-buy:disabled {
+  opacity: .83;
+  cursor: not-allowed;
+  filter: saturate(.7);
+}
+.nw-cockpit .nw-practice-cost { min-height: 34px; align-items: center; }
+.nw-cockpit .nw-contract-count { min-width: 62px; }
+.nw-cockpit .nw-contract-count > strong { display: block; min-width: 4ch; text-align: right; }
+.nw-cockpit .nw-side-option small { min-height: 1em; }
