@@ -4,6 +4,19 @@ export const ASSET_NAMES = { BTC: 'Bitcoin · 1 hour', BTC15M: 'Bitcoin · 15 mi
 const number = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
 const iso = seconds => Number.isFinite(seconds) ? new Date(seconds * 1000).toISOString() : null;
 
+// The stream can be connected while its executable quote expires between
+// 3-second browser polls. This is PRESENTATION only: it never extends a quote
+// deadline or turns a stale bid/ask into a practice fill.
+export function recentlyPublishedPaper(native, receivedAt, now = Date.now() / 1000) {
+  const received = typeof receivedAt === 'string' ? Date.parse(receivedAt) / 1000 : NaN;
+  const source = number(native?.server_now);
+  const run = native?.run;
+  const recent = value => Number.isFinite(value) && value > 0 && now - value >= -2 && now - value <= 12;
+  return native?.mode === 'PAPER_ONLY' && native.readonly === true
+    && run?.fresh === true && run.stopped === false && run.review === false
+    && recent(received) && recent(source);
+}
+
 function quoteDisplay(market, quote, { current, replay, presentation, now }) {
   const unavailable = {
     displayQuotes: { yes: { bid: null, ask: null }, no: { bid: null, ask: null } },
@@ -51,6 +64,7 @@ export function adaptNativeSnapshot(native, asset, { state = 'offline', mode, re
   if (!BOT_ASSETS.includes(asset)) throw new Error('Unsupported bot asset.');
   if (native?.asset?.symbol && native.asset.symbol !== asset) throw new Error('The bot feed asset does not match this tab.');
   const m = native?.market || {}, q = native?.quote || {};
+  const feedConnected = recentlyPublishedPaper(native, receivedAt, now);
   const current = state === 'live' && native?.run?.stopped === false && native?.run?.review === false
     && native?.run?.fresh === true && m.fresh === true && q.fresh === true
     && number(q.valid_until) !== null && q.valid_until >= now
@@ -85,8 +99,9 @@ export function adaptNativeSnapshot(native, asset, { state = 'offline', mode, re
   }));
   return {
     asset, symbol: asset, name: ASSET_NAMES[asset], mode: presentation,
-    status: replay ? 'RECORDED PAPER' : current ? (position ? 'POSITION OPEN' : 'OBSERVING') : presentation === 'observing' ? 'OBSERVING · WAIT' : presentation === 'stale' ? 'FEED DELAYED' : 'AWAITING FEED',
-    reason: replay ? (explicitReplay ? 'Historical observation · practice uses recorded quotes' : 'Historical observation · practice needs a live quote') : current ? 'Nautilus PAPER feed connected' : presentation === 'observing' ? 'PAPER candles current · Commander WAIT · no selected executable quote' : presentation === 'stale' ? 'Feed delayed · practice waits for a fresh quote' : 'Connect the PAPER publisher to see this bot here.',
+    feedIndicator: feedConnected && !replay ? 'connected' : presentation,
+    status: replay ? 'RECORDED PAPER' : feedConnected ? (position ? 'POSITION OPEN' : 'OBSERVING') : current ? (position ? 'POSITION OPEN' : 'OBSERVING') : presentation === 'observing' ? 'OBSERVING · WAIT' : presentation === 'stale' ? 'FEED DELAYED' : 'AWAITING FEED',
+    reason: replay ? (explicitReplay ? 'Historical observation · practice uses recorded quotes' : 'Historical observation · practice needs a live quote') : feedConnected ? 'PAPER feed connected · practice requires a fresh verified quote' : current ? 'Nautilus PAPER feed connected' : presentation === 'observing' ? 'PAPER candles current · Commander WAIT · no selected executable quote' : presentation === 'stale' ? 'Feed delayed · practice waits for a fresh quote' : 'Connect the PAPER publisher to see this bot here.',
     updatedAt: iso(m.time) || receivedAt || null, price: number(m.btc),
     contract: { id: m.ticker || null, closeTime: iso(m.close_ts), target: number(m.target) },
     quotes, position, trades, native: native || null,
