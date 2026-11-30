@@ -992,3 +992,201 @@
     touch-action: pan-y pinch-zoom !important;
   }
 }
+
+/* 01133 display-only layout refinement (2026-11-30).
+   The chart, room ticker, learning and bot evidence remain in the left column.
+   The right rail is reserved for strike/position and the member's own practice.
+   No quote, position or decision values are changed by this style update. */
+.nw-cockpit .nw-bottom-studies {
+  display: grid;
+  grid-template-columns: minmax(0,1.12fr) minmax(0,.85fr) minmax(0,1.12fr);
+  gap: 8px;
+  align-items: start;
+  min-width: 0;
+  width: 100%;
+}
+.nw-cockpit .nw-bottom-studies.nw-bottom-fades {
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+}
+.nw-cockpit .nw-bottom-studies > .nw-panel {
+  grid-area: auto;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.nw-cockpit .nw-bottom-studies .nw-entry-guide {
+  min-height: 0;
+  padding: 9px 11px 8px;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-heading {
+  gap: 5px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-heading > span {
+  font-size: 8px;
+  letter-spacing: .2px;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 11px;
+  width: 100%;
+  min-width: 0;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-facts > div > span { font-size: 9px; }
+.nw-cockpit .nw-bottom-studies .nw-guide-facts > div > strong { font-size: 12px; }
+.nw-cockpit .nw-bottom-studies .nw-guide-side { padding: 5px 8px; }
+.nw-cockpit .nw-bottom-studies .nw-guide-actions {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 5px;
+  min-width: 0;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-actions .nw-button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
+  font-size: 10px !important;
+  padding: 5px 6px;
+  gap: 4px;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-reason {
+  font-size: 10px;
+  margin-top: 6px !important;
+  color: #a5c4d0;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-foot {
+  display: block;
+  margin-top: 5px;
+  padding: 4px 0 0;
+  font-size: 9px;
+  line-height: 1.3;
+  color: #739aa6;
+}
+.nw-cockpit .nw-bottom-studies .nw-guide-empty {
+  padding: 0 0 5px;
+  line-height: 1.35;
+}
+.nw-cockpit .nw-bottom-studies .nw-panel-heading {
+  padding: 7px 10px 5px;
+}
+.nw-cockpit .nw-bottom-studies .nw-panel-heading h3 {
+  font-size: 12px;
+}
+.nw-cockpit .nw-bottom-studies .nw-mini-label {
+  font-size: 8px;
+}
+.nw-cockpit .nw-bottom-studies .nw-parent-insight {
+  padding-bottom: 8px;
+}
+.nw-cockpit .nw-bottom-studies .nw-parent-insight > strong {
+  padding: 3px 10px 0;
+  font-size: 12px;
+}
+.nw-cockpit .nw-bottom-studies .nw-parent-insight > p {
+  padding: 4px 10px 0;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.nw-cockpit .nw-bottom-studies .nw-trade-table { padding: 0 10px 6px; }
+.nw-cockpit .nw-bottom-studies .nw-trade-table-head {
+  font-size: 9px;
+  padding-bottom: 4px;
+  gap: 4px;
+}
+.nw-cockpit .nw-bottom-studies .nw-trade-row {
+  padding: 5px 0;
+  font-size: 11px;
+  gap: 4px;
+}
+.nw-cockpit .nw-bottom-studies .nw-trade-row small { font-size: 9px; }
+.nw-cockpit .nw-sidebar {
+  align-self: start;
+  gap: 7px;
+}
+.nw-cockpit .nw-sidebar > .nw-practice-panel,
+.nw-cockpit .nw-sidebar > .nw-personal-history {
+  grid-area: auto;
+  flex: 0 0 auto;
+}
+/* The official strike listing is always scrollable within the card. */
+.nw-cockpit .nw-hourly-ladder-rows {
+  max-height: clamp(124px, 18svh, 186px);
+  overflow-y: auto;
+}
+.nw-cockpit .nw-hourly-ladder-rows > div {
+  min-height: 32px;
+  padding-block: 6px;
+}
+/* The rest of the screen must not scroll through a giant chart. */
+.nw-cockpit .nw-chart-host,
+.nw-cockpit.nw-tv .nw-chart-host {
+  height: clamp(265px, 32svh, 390px);
+  min-height: 0;
+  max-height: none;
+  flex: 0 0 auto;
+}
+.nw-cockpit.nw-is-fullscreen .nw-chart-host,
+.nw-cockpit.nw-is-fullscreen.nw-tv .nw-chart-host {
+  height: clamp(292px, 39svh, 455px);
+  min-height: 0;
+  max-height: none;
+  flex: 0 0 auto;
+}
+.nw-cockpit .nw-left-column { gap: 7px; }
+/* A tablet still keeps the right-side practice rail whenever there is room. */
+@media (min-width: 900px) and (max-width: 1149px) {
+  .nw-cockpit .nw-bottom-studies.nw-bottom-hourly {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  }
+  .nw-cockpit .nw-bottom-studies.nw-bottom-hourly > .nw-entry-guide {
+    grid-column: 1 / -1;
+  }
+  .nw-cockpit .nw-chart-host,
+  .nw-cockpit.nw-tv .nw-chart-host {
+    height: clamp(230px, 31svh, 345px);
+    min-height: 0;
+  }
+  .nw-cockpit.nw-is-fullscreen .nw-chart-host {
+    height: clamp(265px, 37svh, 395px);
+    min-height: 0;
+  }
+}
+@media (max-width: 899px) {
+  .nw-cockpit .nw-bottom-studies.nw-bottom-hourly {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  }
+  .nw-cockpit .nw-bottom-studies.nw-bottom-hourly > .nw-entry-guide {
+    grid-column: 1 / -1;
+  }
+  .nw-cockpit .nw-chart-host,
+  .nw-cockpit.nw-tv .nw-chart-host {
+    height: clamp(235px, 32svh, 340px);
+    min-height: 0;
+  }
+  .nw-cockpit.nw-is-fullscreen .nw-chart-host {
+    height: clamp(255px, 36svh, 385px);
+    min-height: 0;
+  }
+}
+@media (max-width: 600px) {
+  .nw-cockpit .nw-bottom-studies,
+  .nw-cockpit .nw-bottom-studies.nw-bottom-hourly,
+  .nw-cockpit .nw-bottom-studies.nw-bottom-fades {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .nw-cockpit .nw-bottom-studies.nw-bottom-hourly > .nw-entry-guide {
+    grid-column: auto;
+  }
+  .nw-cockpit .nw-chart-host { height: clamp(220px, 31svh, 300px); }
+}
