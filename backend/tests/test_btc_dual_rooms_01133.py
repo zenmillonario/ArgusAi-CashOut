@@ -1,0 +1,61 @@
+"""Five-room BTC hour/15m isolation tests. Offline; no venue calls."""
+import sys
+import time
+import unittest
+from pathlib import Path
+from fastapi import HTTPException
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import nautilus_api as api
+from kalshi_settlements import valid_ticker
+
+NOW = 1_900_000_000.0
+
+def packet(version, ticker):
+    return {
+        "mode":"PAPER_ONLY","readonly":True,"version":"READONLY",
+        "application":{"engine_version":version,"dashboard_build":"0.0.8.4","ui_protocol":1},
+        "asset":{"symbol":"BTC"},"server_now":NOW,
+        "run":{"run_id":"PAPER_DUAL_ROOM","name":"PAPER_DUAL_ROOM","version":version,
+               "fresh":True,"updated":NOW,"stopped":False,"review":False},
+        "market":{"ticker":ticker,"time":NOW,"close_ts":NOW+360,"fresh":True,"btc":60300},
+        "quote":{"ticker":ticker,"source":"KALSHI_PUBLIC_BOOK","fresh":True,"valid_until":NOW+3,
+                 "yes_bid":.17,"yes_ask":.19,"no_bid":.8,"no_ask":.81,
+                 "last_verified":{"ticker":ticker,"verified_at":NOW,
+                                  "yes_bid":.17,"yes_ask":.19,"no_bid":.8,"no_ask":.81}},
+        "candles":[{"time":NOW-60,"open":60300,"high":60320,"low":60290,"close":60305}],
+        "positions":[],"trades":[],"emas":[],"targets":[],"quotes":[]
+    }
+
+class DualRoomTest(unittest.TestCase):
+    def test_btc15m_keeps_native_btc_symbol_but_stores_distinct_room(self):
+        source=packet("0.0.11.33_15M_EDGE_FADE_PAPER","KXBTC15M-26NOV292100")
+        result=api.sanitize_snapshot(source,"BTC15M",now=NOW)
+        self.assertEqual(source["asset"]["symbol"],"BTC")
+        self.assertEqual(result["asset"]["symbol"],"BTC15M")
+        self.assertEqual(api.trusted_quote({"snapshot":result,"receivedAt":NOW},
+                         "BTC15M",result["market"]["ticker"],"YES","buy",now=NOW), .19)
+
+    def test_btc_hourly_still_separate(self):
+        p=packet("0.0.11.33_BTC1H_LATE_BOUNCE_MAIN_PAPER","KXBTCD-26NOV2921-T60499.99")
+        self.assertEqual(api.sanitize_snapshot(p,"BTC",now=NOW)["asset"]["symbol"],"BTC")
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(p,"BTC15M",now=NOW)
+
+    def test_contract_prefix_is_venue_specific(self):
+        self.assertTrue(valid_ticker("BTC15M","KXBTC15M-26NOV292100"))
+        self.assertFalse(valid_ticker("BTC15M","KXBTCD-26NOV2921-T60499.99"))
+        self.assertTrue(valid_ticker("BTC","KXBTCD-26NOV2921-T60499.99"))
+
+    def test_false_symbol_or_version_not_accepted(self):
+        p=packet("0.0.11.33_15M_EDGE_FADE_PAPER","KXBTC15M-26NOV292100")
+        p["asset"]["symbol"]="DOGE"
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(p,"BTC15M",now=NOW)
+        p["asset"]["symbol"]="BTC"
+        p["run"]["version"]="unverified"
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(p,"BTC15M",now=NOW)
+
+if __name__=="__main__":
+    unittest.main()
