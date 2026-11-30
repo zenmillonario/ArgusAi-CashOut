@@ -424,6 +424,17 @@ def snapshot_state(document, now=None):
     run = packet.get("run") or {}
     if run.get("stopped") is True or run.get("review") is True or not _age_current(document.get("receivedAt"), now, 120):
         return "offline"
+    # A verified Coinbase candle can remain current while the hourly
+    # Commander intentionally selects no contract. This is WAIT, not a dead feed
+    # and never authority to manufacture a bid or execute practice.
+    market = packet.get("market") or {}
+    quote = packet.get("quote") or {}
+    if (not market.get("ticker") and not quote.get("ticker") and
+            run.get("fresh") is True and market.get("fresh") is True and
+            _age_current(packet.get("server_now"), now, MAX_SOURCE_AGE) and
+            _age_current(run.get("updated"), now, MAX_SOURCE_AGE) and
+            _age_current(market.get("time"), now, MAX_SOURCE_AGE)):
+        return "observing"
     try:
         market = packet.get("market") or {}
         # A source can be displayed while no executable side quote is present.
