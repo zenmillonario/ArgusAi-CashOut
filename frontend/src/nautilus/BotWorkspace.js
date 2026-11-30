@@ -44,7 +44,7 @@ function Icon({ name, size = 18, ...props }) {
 }
 
 function FeedBadge({ mode, updatedAt, status }) {
-  const labels = { live: 'Live feed', replay: 'Recorded PAPER run', demo: 'Preview · sample data', offline: 'Feed offline', stale: 'Feed delayed' };
+  const labels = { live: 'Live feed', observing: 'PAPER observing', replay: 'Recorded PAPER run', demo: 'Preview · sample data', offline: 'Feed offline', stale: 'Feed delayed' };
   return <span className={`nw-feed-badge nw-feed-${mode || 'offline'}`} title={updatedAt ? `Source updated ${clock(updatedAt)}` : 'Waiting for a source update'}><span className="nw-status-dot" />{labels[mode] || status || 'Feed offline'}</span>;
 }
 
