@@ -66,7 +66,7 @@ def valid_ticker(asset, ticker):
     # BTC 1H uses the separate threshold ladder. The other four assets
     # remain on the existing 15-minute settlement allowlist.
     if asset == "BTC":
-        pattern = r"(?:KXBTC15M|KXBTCD)-[A-Z0-9]+(?:-[A-Z0-9]+)*"  # historical BTC practice
+        pattern = r"(?:KXBTC15M-[A-Z0-9]+(?:-[A-Z0-9]+)*|KXBTCD-[A-Z0-9]+(?:-[A-Z0-9]+)*(?:\\.[0-9]{1,2})?)"  # historical BTC + decimal hourly strikes
     elif asset == "BTC15M":
         pattern = r"KXBTC15M-[A-Z0-9]+(?:-[A-Z0-9]+)*"
     else:
