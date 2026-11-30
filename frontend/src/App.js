@@ -2158,7 +2158,7 @@ function App() {
   try {
     return (
       <MobileErrorBoundary>
-        <div className={`cashout-app-shell ${isDarkTheme ? '' : 'cashout-light'} min-h-screen overflow-auto ${isDarkTheme ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-black' : 'bg-gradient-to-br from-blue-50 via-white to-indigo-50'}`}>{/* Ensure body can scroll */}
+        <div className={`cashout-app-shell ${activeTab.startsWith('bot-') ? 'cashout-bot-active' : ''} ${isDarkTheme ? '' : 'cashout-light'} min-h-screen overflow-auto ${isDarkTheme ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-black' : 'bg-gradient-to-br from-blue-50 via-white to-indigo-50'}`}>{/* Ensure body can scroll */}
       <AppNavigation activeTab={activeTab} onSelect={setActiveTab} lastRoom={lastTradingRoom.current}
         unread={unreadCount(notifications)} currentUser={currentUser} level={userXP.level} isDarkTheme={isDarkTheme}
         onToggleTheme={toggleTheme} onLogout={logout}
