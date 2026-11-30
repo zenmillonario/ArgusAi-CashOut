@@ -47,6 +47,18 @@ class DualRoomTest(unittest.TestCase):
         self.assertFalse(valid_ticker("BTC15M","KXBTCD-26NOV2921-T60499.99"))
         self.assertTrue(valid_ticker("BTC","KXBTCD-26NOV2921-T60499.99"))
 
+    def test_fresh_hourly_wait_is_observing_not_executable(self):
+        p=packet("0.0.11.33_BTC1H_LATE_BOUNCE_MAIN_PAPER","KXBTCD-26NOV2921-T60499.99")
+        p["market"]["ticker"]=None
+        p["quote"]["ticker"]=None
+        p["quote"]["last_verified"]["ticker"]=None
+        p["market"]["close_ts"]=None
+        source=api.sanitize_snapshot(p,"BTC",now=NOW)
+        doc={"snapshot":source,"receivedAt":NOW}
+        self.assertEqual(api.snapshot_state(doc,now=NOW),"observing")
+        with self.assertRaises(HTTPException):
+            api.trusted_quote(doc,"BTC","KXBTCD-26NOV2921-T60499.99","YES","buy",now=NOW)
+
     def test_false_symbol_or_version_not_accepted(self):
         p=packet("0.0.11.33_15M_EDGE_FADE_PAPER","KXBTC15M-26NOV292100")
         p["asset"]["symbol"]="DOGE"
