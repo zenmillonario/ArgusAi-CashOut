@@ -13,7 +13,7 @@ import math
 import re
 
 
-ASSETS = frozenset(("BTC", "ETH", "SOL", "XRP", "DOGE"))
+ASSETS = frozenset(("BTC", "BTC15M", "ETH", "SOL", "XRP", "DOGE"))
 NOTICE_TYPE = "bot_session_started"
 _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}$")
 
