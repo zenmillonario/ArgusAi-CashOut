@@ -31,3 +31,15 @@ test('server-routed BTC 15m native snapshot is separately displayable', () => {
   assert.equal(room.contract.id,ticker);
   assert.equal(room.canPractice,true);
 });
+
+test('fresh no-contract hourly observing does not enable practice', () => {
+  const now=1900000000;
+  const native={asset:{symbol:'BTC'},run:{fresh:true,stopped:false,review:false},
+    server_now:now,market:{ticker:null,fresh:true,btc:60000,time:now,close_ts:null},
+    quote:{ticker:null,source:'KALSHI_PUBLIC_BOOK',fresh:false,valid_until:null},
+    candles:[],positions:[],trades:[]};
+  const room=adaptNativeSnapshot(native,'BTC',{state:'observing',now});
+  assert.equal(room.mode,'observing');
+  assert.equal(room.canPractice,false);
+  assert.equal(room.status,'OBSERVING · WAIT');
+});
