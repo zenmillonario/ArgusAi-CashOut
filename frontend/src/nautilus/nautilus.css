@@ -1190,3 +1190,23 @@
   }
   .nw-cockpit .nw-chart-host { height: clamp(220px, 31svh, 300px); }
 }
+
+/* Desktop/chart-only height correction · 2026-11-30.
+   Use the unused vertical space without moving the three study cards or
+   changing the tablet scrolling and publisher/engine behavior. */
+@media (min-width: 1150px) {
+  .nw-cockpit .nw-chart-host,
+  .nw-cockpit.nw-tv .nw-chart-host {
+    height: clamp(320px, 43svh, 520px);
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+  }
+  .nw-cockpit.nw-is-fullscreen .nw-chart-host,
+  .nw-cockpit.nw-is-fullscreen.nw-tv .nw-chart-host {
+    height: clamp(345px, 50svh, 570px);
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+  }
+}
