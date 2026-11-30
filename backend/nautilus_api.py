@@ -219,7 +219,7 @@ def _public_string(value):
     return re.sub(r"(?i)\b(?:api[_-]?key|password|secret|access[_-]?token|authorization)\s*[:=]\s*[^\s,;]+", "[redacted credential]", value)
 
 
-def _project(value, schema, depth=0):
+def _project(value, schema, depth=0, path='snapshot'):
     if depth > 20:
         _error(422, "The snapshot is nested too deeply.")
     if value is None:
@@ -229,17 +229,17 @@ def _project(value, schema, depth=0):
             return _public_string(value)
         if isinstance(value, bool) or _number(value):
             return value
-        _error(422, "The snapshot contains an invalid scalar value.")
+        _error(422, "The snapshot contains an invalid scalar at " + path + ".")
     if isinstance(schema, tuple):
         if schema[0] == "scalar_or_object":
-            return _project(value, schema[1] if isinstance(value, dict) else SCALAR, depth + 1)
+            return _project(value, schema[1] if isinstance(value, dict) else SCALAR, depth + 1, path)
         item_schema, limit = schema
         if not isinstance(value, list) or len(value) > limit:
-            _error(422, "A snapshot list has an invalid type or length.")
-        return [_project(item, item_schema, depth + 1) for item in value]
+            _error(422, "A snapshot list has an invalid type or length at " + path + ".")
+        return [_project(item, item_schema, depth + 1, path + "[" + str(index) + "]") for index, item in enumerate(value)]
     if not isinstance(value, dict):
-        _error(422, "A snapshot object has an invalid type.")
-    return {key: _project(value[key], child, depth + 1) for key, child in schema.items() if key in value}
+        _error(422, "A snapshot object has an invalid type at " + path + ".")
+    return {key: _project(value[key], child, depth + 1, path + "." + key) for key, child in schema.items() if key in value}
 
 
 def sanitize_snapshot(packet, asset, now=None):
@@ -579,7 +579,14 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
             _error(401, "The publisher credential is invalid.")
         asset = _asset(asset)
         source = await _json_body(request, MAX_PACKET_BYTES)
-        packet = sanitize_snapshot(source, asset)
+        try:
+            packet = sanitize_snapshot(source, asset)
+        except HTTPException as error:
+            # This is authenticated, PAPER-only telemetry. Log only the static
+            # allowlist validation text; never log packet values or credentials.
+            if asset in ("BTC", "BTC15M") and error.status_code == 422:
+                logger.warning("Nautilus %s PAPER packet rejected: %s", asset, error.detail)
+            raise
         session_run_id = canonical_run_id(source["run"].get("run_id"))
         now, source_at = time.time(), packet["server_now"]
         existing = await db.nautilus_snapshots.find_one({"_id": asset})
