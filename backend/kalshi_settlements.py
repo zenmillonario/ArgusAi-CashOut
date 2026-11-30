@@ -28,7 +28,7 @@ except ImportError:
 logger = logging.getLogger(__name__)
 API_ORIGIN = "https://external-api.kalshi.com/trade-api/v2"
 SOURCE = "Kalshi public market result"
-ASSETS = ("BTC", "ETH", "SOL", "XRP", "DOGE")
+ASSETS = ("BTC", "BTC15M", "ETH", "SOL", "XRP", "DOGE")
 MAX_RESPONSE_BYTES = 256 * 1024
 MAX_CACHE_ENTRIES = 256
 MAX_INFLIGHT = 16
@@ -65,7 +65,12 @@ def valid_ticker(asset, ticker):
         return False
     # BTC 1H uses the separate threshold ladder. The other four assets
     # remain on the existing 15-minute settlement allowlist.
-    pattern = r"(?:KXBTC15M|KXBTCD)-[A-Z0-9]+(?:-[A-Z0-9]+)*" if asset == "BTC" else r"KX" + asset + r"15M-[A-Z0-9]+(?:-[A-Z0-9]+)*"
+    if asset == "BTC":
+        pattern = r"(?:KXBTC15M-[A-Z0-9]+(?:-[A-Z0-9]+)*|KXBTCD-[A-Z0-9]+(?:-[A-Z0-9]+)*(?:\.[0-9]{1,2})?)"  # historical BTC + decimal hourly strikes
+    elif asset == "BTC15M":
+        pattern = r"KXBTC15M-[A-Z0-9]+(?:-[A-Z0-9]+)*"
+    else:
+        pattern = r"KX" + asset + r"15M-[A-Z0-9]+(?:-[A-Z0-9]+)*"
     return re.fullmatch(pattern, ticker) is not None
 
 

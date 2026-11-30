@@ -128,7 +128,8 @@ class MarketVerificationTests(unittest.TestCase):
 
     def test_only_five_exact_asset_prefixes_and_safe_tickers_are_allowed(self):
         for asset in settlement.ASSETS:
-            self.assertTrue(settlement.valid_ticker(asset, "KX" + asset + "15M-26NOV251300-00"))
+            ticker = "KXBTC15M-26NOV251300-00" if asset == "BTC15M" else "KX" + asset + "15M-26NOV251300-00"
+            self.assertTrue(settlement.valid_ticker(asset, ticker))
         self.assertTrue(settlement.valid_ticker("BTC", "KXBTCD-26NOV2915-T60000"))
         self.assertFalse(settlement.valid_ticker("ETH", "KXBTCD-26NOV2915-T60000"))
         self.assertFalse(settlement.valid_ticker("BTC", "KXETH15M-26NOV2915"))

@@ -37,7 +37,7 @@ except ImportError:  # Existing deployment imports server.py as a top-level modu
         reset_account, to_money_units,
     )
 
-ASSETS = ("BTC", "ETH", "SOL", "XRP", "DOGE")
+ASSETS = ("BTC", "BTC15M", "ETH", "SOL", "XRP", "DOGE")  # DOGE legacy data retained
 MAX_PACKET_BYTES = 4 * 1024 * 1024
 MAX_REQUEST_BYTES = 8192
 MAX_RECEIPT_AGE = 15.0
@@ -251,18 +251,22 @@ def sanitize_snapshot(packet, asset, now=None):
     for field in ("asset", "application", "run", "market", "quote"):
         if not isinstance(packet.get(field), dict):
             _error(422, "The native snapshot is missing a required object.")
-    if packet["asset"].get("symbol") != asset:
+    source_symbol = "BTC" if asset == "BTC15M" else asset
+    if packet["asset"].get("symbol") != source_symbol:
         _error(422, "The snapshot asset does not match this publisher route.")
     version = packet["application"].get("engine_version")
     # BTC 1H PAPER runs are a separate exact allowlist; every other asset
     # keeps the existing 15-minute PAPER identity and contract checks.
     hourly_btc_versions = frozenset(("0.0.11.31_BTC1H_RELEASE_MAIN_PAPER",
-                                      "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER"))
+                                      "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER",
+                                                         "0.0.11.33_BTC1H_LATE_BOUNCE_MAIN_PAPER"))
     hourly_btc = asset == "BTC" and version in hourly_btc_versions
+    fade_15m_version = "0.0.11.33_15M_EDGE_FADE_PAPER"
+    supported_fade = asset in ("BTC15M", "ETH", "SOL", "XRP") and version == fade_15m_version
     shape_first_version = "0.0.11.27_SHAPE_FIRST_CONNECTED_PAPER"
-    if not isinstance(version, str) or not (version.endswith("_PAPER_ONLY") or version == shape_first_version or hourly_btc):
+    if not isinstance(version, str) or not (version.endswith("_PAPER_ONLY") or version == shape_first_version or hourly_btc or supported_fade):
         _error(422, "The native engine must identify a supported PAPER build.")
-    if (version == shape_first_version or hourly_btc) and packet["run"].get("version") != version:
+    if (version == shape_first_version or hourly_btc or supported_fade) and packet["run"].get("version") != version:
         _error(422, "The selected PAPER run identity must match its engine.")
     for value in (packet.get("server_now"), packet["run"].get("updated")):
         if not _number(value) or value <= 0 or value > now + MAX_CLOCK_SKEW:
@@ -288,6 +292,9 @@ def sanitize_snapshot(packet, asset, now=None):
             if _number(bid) and _number(ask) and bid > ask:
                 _error(422, "The native quote has a crossed bid and ask.")
     result = _project(packet, SNAPSHOT_SCHEMA)
+    # Server-owned room key; genuine BTC15M local sources identify as BTC.
+    if asset == "BTC15M":
+        result["asset"]["symbol"] = "BTC15M"
     for key in ("name", "run_id"):
         value = result["run"].get(key)
         if isinstance(value, str):
@@ -389,8 +396,10 @@ def trusted_quote(document, asset, contract_id, side, action, now=None):
     verified = quote.get("last_verified") or {}
     engine_version = (packet.get("application") or {}).get("engine_version")
     hourly_btc = asset == "BTC" and engine_version in ("0.0.11.31_BTC1H_RELEASE_MAIN_PAPER",
-                                                        "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER")
-    contract_prefix = "KXBTCD-" if hourly_btc else "KX" + asset + "15M-"
+                                                        "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER",
+                                                         "0.0.11.33_BTC1H_LATE_BOUNCE_MAIN_PAPER")
+    contract_prefix = ("KXBTCD-" if hourly_btc else "KXBTC15M-" if asset == "BTC15M"
+                       else "KX" + asset + "15M-")
     if not isinstance(contract_id, str) or not contract_id.startswith(contract_prefix) or any(value != contract_id for value in (market.get("ticker"), quote.get("ticker"), verified.get("ticker"))):
         _error(409, "This contract is no longer the bot's current native market.")
     if side not in ("YES", "NO") or action not in ("buy", "close"):
@@ -415,6 +424,17 @@ def snapshot_state(document, now=None):
     run = packet.get("run") or {}
     if run.get("stopped") is True or run.get("review") is True or not _age_current(document.get("receivedAt"), now, 120):
         return "offline"
+    # A verified Coinbase candle can remain current while the hourly
+    # Commander intentionally selects no contract. This is WAIT, not a dead feed
+    # and never authority to manufacture a bid or execute practice.
+    market = packet.get("market") or {}
+    quote = packet.get("quote") or {}
+    if (not market.get("ticker") and not quote.get("ticker") and
+            run.get("fresh") is True and market.get("fresh") is True and
+            _age_current(packet.get("server_now"), now, MAX_SOURCE_AGE) and
+            _age_current(run.get("updated"), now, MAX_SOURCE_AGE) and
+            _age_current(market.get("time"), now, MAX_SOURCE_AGE)):
+        return "observing"
     try:
         market = packet.get("market") or {}
         # A source can be displayed while no executable side quote is present.

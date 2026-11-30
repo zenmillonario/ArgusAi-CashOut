@@ -1,5 +1,6 @@
-export const BOT_ASSETS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'];
-export const ASSET_NAMES = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', DOGE: 'Dogecoin' };
+// Display five rooms; historical DOGE member data stays on the backend.
+export const BOT_ASSETS = ['BTC', 'BTC15M', 'ETH', 'SOL', 'XRP'];
+export const ASSET_NAMES = { BTC: 'Bitcoin · 1 hour', BTC15M: 'Bitcoin · 15 minutes', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP' };
 const number = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
 const iso = seconds => Number.isFinite(seconds) ? new Date(seconds * 1000).toISOString() : null;
 
@@ -57,7 +58,7 @@ export function adaptNativeSnapshot(native, asset, { state = 'offline', mode, re
   // Only an explicit preview override permits practice against recorded quotes.
   // A stopped/review packet arriving through the member API remains view-only.
   const explicitReplay = mode === 'replay';
-  const presentation = mode || (native?.run?.review ? 'replay' : !native || native.run?.stopped || state === 'offline' ? 'offline' : current ? 'live' : 'stale');
+  const presentation = mode || (native?.run?.review ? 'replay' : !native || native.run?.stopped || state === 'offline' ? 'offline' : current ? 'live' : state === 'observing' ? 'observing' : 'stale');
   const replay = presentation === 'replay';
   const replayQuote = replay && q.last_verified?.ticker === m.ticker ? q.last_verified : q;
   const quotes = Object.fromEntries(['yes', 'no'].map(side => [side, {
@@ -84,8 +85,8 @@ export function adaptNativeSnapshot(native, asset, { state = 'offline', mode, re
   }));
   return {
     asset, symbol: asset, name: ASSET_NAMES[asset], mode: presentation,
-    status: replay ? 'RECORDED PAPER' : current ? (position ? 'POSITION OPEN' : 'OBSERVING') : presentation === 'stale' ? 'FEED DELAYED' : 'AWAITING FEED',
-    reason: replay ? (explicitReplay ? 'Historical observation · practice uses recorded quotes' : 'Historical observation · practice needs a live quote') : current ? 'Nautilus PAPER feed connected' : presentation === 'stale' ? 'Feed delayed · practice waits for a fresh quote' : 'Connect the PAPER publisher to see this bot here.',
+    status: replay ? 'RECORDED PAPER' : current ? (position ? 'POSITION OPEN' : 'OBSERVING') : presentation === 'observing' ? 'OBSERVING · WAIT' : presentation === 'stale' ? 'FEED DELAYED' : 'AWAITING FEED',
+    reason: replay ? (explicitReplay ? 'Historical observation · practice uses recorded quotes' : 'Historical observation · practice needs a live quote') : current ? 'Nautilus PAPER feed connected' : presentation === 'observing' ? 'PAPER candles current · Commander WAIT · no selected executable quote' : presentation === 'stale' ? 'Feed delayed · practice waits for a fresh quote' : 'Connect the PAPER publisher to see this bot here.',
     updatedAt: iso(m.time) || receivedAt || null, price: number(m.btc),
     contract: { id: m.ticker || null, closeTime: iso(m.close_ts), target: number(m.target) },
     quotes, position, trades, native: native || null,
