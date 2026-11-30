@@ -357,8 +357,8 @@ function EntryGuide({ asset, snapshot, selectedTrade, onInspect, onPracticeSide 
     <div className="nw-guide-heading"><div><Icon name="book" size={15} /><h3>Learn from the entry</h3></div><span>{entry ? entry.current ? 'CURRENT BOT ENTRY' : entry.selected ? 'SELECTED RECORDING' : 'LATEST RECORDED ENTRY' : 'AWAITING AN ENTRY'}</span></div>
     {entry ? <>
       <div className="nw-guide-content"><div className="nw-guide-facts"><span className={`nw-guide-side nw-side-${entry.side.toLowerCase()}`}>{entry.side}</span><div><span>Entry ask</span><strong>{cents(entry.ask)}</strong></div><div><span>Contracts</span><strong>{valid(entry.quantity) ? entry.quantity.toLocaleString() : '—'}</strong></div><div><span>Entered · ET</span><strong>{clock(entry.enteredAt)}</strong></div></div><div className="nw-guide-actions"><button type="button" className="nw-button" onClick={() => onInspect(entry.native)}><Icon name="target" size={14} />Inspect entry</button><button type="button" className="nw-button nw-guide-practice" title={`Select ${entry.side} in your practice calculator`} onClick={() => onPracticeSide(entry.side)}>Choose {entry.side}<Icon name="arrow" size={14} /></button></div></div>
-      <p className="nw-guide-reason">Compare the entry with the trend and the contract spread.</p>
-      <div className="nw-guide-foot"><span>Recorded entry for study · practice uses the calculator’s quote.</span><span><b>Observe</b><i>→</i><b>Choose</b><i>→</i><b>Review</b></span></div>
+      <p className="nw-guide-reason" title={entry.reason || 'Inspect the source record to study this entry.'}>{entry.reason ? String(entry.reason).replaceAll('_', ' ') : 'Inspect this recorded entry with the chart and native spread.'}</p>
+      <p className="nw-guide-foot">Recorded PAPER entry · your practice uses its own fresh quote</p>
     </> : <div className="nw-guide-empty"><span>The bot’s next recorded entry will appear here, ready to inspect on Nautilus.</span><span>Observe the chart. Choose a side. Review your practice.</span></div>}
   </section>;
 }
@@ -560,13 +560,15 @@ export default function BotWorkspace({
         </div>
       </section>
       <RoomChatDock key={asset} asset={asset} messages={chatMessages} onSendChat={onSendChat} chatMode={chatMode} chatStatus={chatStatus} currentUser={currentUser} />
-      <EntryGuide asset={asset} snapshot={snapshot} selectedTrade={selectedTrade} onInspect={inspectEntry} onPracticeSide={side => setPracticeSelection({ asset, side, key: Date.now() })} />
-      </div>
-      <aside className="nw-sidebar" aria-label="Bot activity and your practice">
-        {hourlyBTC && <BTC1HPlan snapshot={snapshot} />}
-        <CurrentPosition snapshot={snapshot} />
+      <div className={`nw-bottom-studies ${hourlyBTC ? 'nw-bottom-hourly' : 'nw-bottom-fades'}`} aria-label={`${asset} learning and bot history`}>
+        <EntryGuide asset={asset} snapshot={snapshot} selectedTrade={selectedTrade} onInspect={inspectEntry} onPracticeSide={side => setPracticeSelection({ asset, side, key: Date.now() })} />
         {hourlyBTC && <LargerParentInsight snapshot={snapshot} />}
         <BotTrades trades={snapshot.trades} selectedTrade={selectedTrade} onInspectTrade={inspectTrade} />
+      </div>
+      </div>
+      <aside className="nw-sidebar" aria-label="Strike selection, current bot position and your personal practice">
+        {hourlyBTC && <BTC1HPlan snapshot={snapshot} />}
+        <CurrentPosition snapshot={snapshot} />
         <PracticeBox asset={asset} snapshot={snapshot} practice={normalizedPractice} selection={practiceSelection} onBuyPractice={onBuyPractice} onClosePractice={onClosePractice} onResetPractice={onResetPractice} />
         <PracticeHistory key={`${asset}:${normalizedPractice.attemptId || ''}`} asset={asset} practice={normalizedPractice} />
       </aside>
