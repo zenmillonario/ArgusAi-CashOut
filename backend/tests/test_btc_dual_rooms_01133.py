@@ -85,6 +85,43 @@ class DualRoomTest(unittest.TestCase):
         with self.assertRaises(HTTPException):
             api.sanitize_snapshot(invalid, "BTC15M", now=NOW)
 
+    def test_01135_hourly_and_tp_inherited_feed_are_separate_and_executable_only_fresh(self):
+        hour = "0.0.11.35_BTC1H_SPINE_STRIKE_PAPER"
+        q = packet(hour, "KXBTCD-26NOV2921-T60499.99")
+        accepted = api.sanitize_snapshot(q, "BTC", now=NOW)
+        self.assertEqual(accepted["asset"]["symbol"], "BTC")
+        self.assertEqual(accepted["run"]["version"], hour)
+        self.assertEqual(
+            api.trusted_quote({"snapshot": accepted, "receivedAt": NOW},
+                              "BTC", q["market"]["ticker"], "YES", "buy", now=NOW), .19)
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(q, "BTC15M", now=NOW)
+        version = "0.0.11.35_15M_INHERITED_TP_PAPER"
+        for route,source,ticker in (
+            ("BTC15M", "BTC", "KXBTC15M-26NOV292100"),
+            ("ETH", "ETH", "KXETH15M-26NOV292100"),
+            ("SOL", "SOL", "KXSOL15M-26NOV292100"),
+            ("XRP", "XRP", "KXXRP15M-26NOV292100"),
+        ):
+            with self.subTest(route=route):
+                p = packet(version, ticker)
+                p["asset"]["symbol"] = source
+                projected = api.sanitize_snapshot(p, route, now=NOW)
+                self.assertEqual(projected["asset"]["symbol"], route)
+                self.assertEqual(
+                    api.trusted_quote({"snapshot": projected, "receivedAt": NOW},
+                        route, ticker, "YES", "buy", now=NOW), .19)
+                with self.assertRaises(HTTPException):
+                    api.trusted_quote({"snapshot": projected, "receivedAt": NOW},
+                        route, ticker, "YES", "buy", now=NOW+8)
+        wrong = packet(version, "KXBTCD-26NOV2921-T60499.99")
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(wrong, "BTC", now=NOW)
+        wrong_version = packet(version, "KXBTC15M-26NOV292100")
+        wrong_version["run"]["version"] = hour
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(wrong_version, "BTC15M", now=NOW)
+
     def test_false_symbol_or_version_not_accepted(self):
         p=packet("0.0.11.33_15M_EDGE_FADE_PAPER","KXBTC15M-26NOV292100")
         p["asset"]["symbol"]="DOGE"
