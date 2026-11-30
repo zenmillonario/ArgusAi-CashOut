@@ -8,7 +8,8 @@
 export const MONEY_SCALE = 1000000;
 export const STARTING_BALANCE = 100;
 export const DEFAULT_ENTRY_BUDGET = 25;
-export const SUPPORTED_ASSETS = Object.freeze(['BTC', 'ETH', 'SOL', 'XRP', 'DOGE']);
+// Preserve historical DOGE practice for settlement while accepting new BTC 15m room.
+export const SUPPORTED_ASSETS = Object.freeze(['BTC', 'BTC15M', 'ETH', 'SOL', 'XRP', 'DOGE']);
 
 export class PracticeError extends Error {
   constructor(code, message) {
