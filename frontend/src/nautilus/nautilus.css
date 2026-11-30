@@ -844,3 +844,151 @@
     flex:0 0 auto;
   }
 }
+
+/* 2026-11-30 | Chart, room chat and learning guide are one independent left
+   column. The rail cannot inflate the chart row and leave dead space. */
+.nw-cockpit .nw-layout,
+.nw-cockpit.nw-tv .nw-layout,
+.nw-cockpit.nw-is-fullscreen .nw-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(288px, 22vw, 342px);
+  grid-template-rows: auto;
+  grid-template-areas: "left rail";
+  align-items: start;
+  align-content: start;
+  gap: 9px;
+  min-height: 0;
+}
+.nw-cockpit .nw-left-column {
+  grid-area: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.nw-cockpit .nw-left-column > .nw-chart-panel {
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+.nw-cockpit .nw-left-column > .nw-chat-strip {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+}
+.nw-cockpit .nw-left-column > .nw-entry-guide {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding-top: 10px;
+  padding-bottom: 11px;
+}
+.nw-cockpit .nw-sidebar,
+.nw-cockpit.nw-tv .nw-sidebar {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+  overflow: visible;
+  align-self: start;
+}
+.nw-cockpit .nw-sidebar > * { grid-area: auto; width: 100%; min-width: 0; }
+.nw-cockpit .nw-chart-host,
+.nw-cockpit.nw-tv .nw-chart-host {
+  height: clamp(325px, 43svh, 510px);
+  min-height: 0;
+  max-height: none;
+  flex: 0 0 auto;
+}
+.nw-cockpit.nw-is-fullscreen .nw-chart-host,
+.nw-cockpit.nw-is-fullscreen.nw-tv .nw-chart-host {
+  height: clamp(375px, 55svh, 690px);
+  min-height: 0;
+  max-height: none;
+  flex: 0 0 auto;
+}
+.nw-cockpit .nw-chart-panel { min-height: 0; }
+.nw-cockpit .nw-flight-deck { gap: 5px; padding: 6px; }
+.nw-cockpit .nw-price-instrument,
+.nw-cockpit .nw-quote-instrument,
+.nw-cockpit .nw-clock-instrument { padding: 9px 10px; }
+.nw-cockpit .nw-chart-controls { min-height: 32px; padding-block: 2px; }
+.nw-cockpit .nw-workspace-toolbar { min-height: 44px; padding-block: 3px; }
+.nw-cockpit .nw-chart-footer { min-height: 33px; }
+.nw-cockpit .nw-chart-footer > .nw-chart-footer-tools { min-height: 33px; }
+.nw-cockpit .nw-panel-heading { padding-block: 8px 6px; }
+.nw-cockpit .nw-waiting-position { padding-bottom: 9px; }
+
+/* Compress the navigation ONLY while viewing a bot room. Keep accessible 44px
+   primary tap targets and preserve the community/stocks presentation. */
+.cashout-app-shell.cashout-bot-active .cashout-header-frame {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  min-height: 50px;
+}
+.cashout-app-shell.cashout-bot-active .cashout-bot-tabs.cashout-bot-tabs-compact {
+  padding-block: 2px;
+  min-height: 47px;
+}
+.cashout-app-shell.cashout-bot-active .cashout-trading-tools {
+  min-height: 31px;
+  padding-block: 2px;
+}
+
+/* Tablet landscape: keep both columns visible. */
+@media (min-width: 900px) and (max-width: 1180px) {
+  .nw-cockpit .nw-layout,
+  .nw-cockpit.nw-tv .nw-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(285px, 29vw, 325px);
+    grid-template-rows: auto;
+    grid-template-areas: "left rail";
+  }
+  .nw-cockpit .nw-chart-host,
+  .nw-cockpit.nw-tv .nw-chart-host {
+    height: clamp(290px, 39svh, 440px);
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+/* Portrait tablet and phone: page content flows vertically, never under the
+   chart. The rail remains visible below the entry guide. */
+@media (max-width: 899px) {
+  .nw-cockpit .nw-layout,
+  .nw-cockpit.nw-tv .nw-layout,
+  .nw-cockpit.nw-is-fullscreen .nw-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "left" "rail";
+    align-items: start;
+  }
+  .nw-cockpit .nw-sidebar { display: flex; flex-direction: column; }
+  .nw-cockpit .nw-chart-host,
+  .nw-cockpit.nw-tv .nw-chart-host {
+    height: clamp(285px, 38svh, 400px);
+    min-height: 0;
+    max-height: none;
+  }
+  .nw-cockpit.nw-is-fullscreen .nw-chart-host {
+    height: clamp(340px, 48svh, 530px);
+    min-height: 0;
+  }
+}
+@media (max-width: 540px) {
+  .nw-cockpit .nw-chart-host { height: clamp(275px, 39svh, 370px); }
+  .nw-cockpit .nw-left-column { gap: 6px; }
+}
+
+/* Finger and pencil input must scroll the document; the desktop mouse
+   retains drag-to-inspect and wheel zoom. JS also ignores touch pointers. */
+@media (pointer: coarse) {
+  .nw-cockpit .nw-native-canvas,
+  .nw-cockpit.nw-is-fullscreen .nw-native-canvas {
+    touch-action: pan-y pinch-zoom !important;
+  }
+}

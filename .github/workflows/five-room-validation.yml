@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/nautilus-five-rooms-btc-hourly-15m-20261129
+      - fix/nautilus-chart-scroll-layout-20261130
   workflow_dispatch:
 permissions:
   contents: read

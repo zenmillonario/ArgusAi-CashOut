@@ -544,6 +544,7 @@ export default function BotWorkspace({
       <div className="nw-toolbar-actions"><FeedBadge mode={mode} updatedAt={snapshot.updatedAt} /><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
     </div>
     <div className="nw-layout">
+      <div className="nw-left-column">
       <section className="nw-panel nw-chart-panel" aria-label={`${asset} Nautilus`}>
         <div className="nw-flight-deck" aria-label={`${asset} market and contract prices`}>
           <div className="nw-price-instrument"><span className="nw-eyebrow">{mode === 'live' || !valid(latestPrice) ? 'Underlying price' : 'Snapshot price'}</span><div className={`nw-market-price ${priceLabel.length > 10 ? 'nw-market-price-long' : ''}`}>{priceLabel}<span className="nw-market-pair">{asset}</span></div><div className="nw-target-value"><span>{hourlyBTC ? 'Hourly Kalshi strike' : 'Contract target'}</span><strong>{price(snapshot.contract?.target ?? native?.market?.target)}</strong></div></div>
@@ -558,6 +559,9 @@ export default function BotWorkspace({
           <div className="nw-chart-footer-tools"><span className="nw-chart-footer-status"><span className="nw-status-dot" />{snapshot.status || (mode === 'offline' ? 'Waiting for source data' : 'PAPER observation')}</span><button type="button" onClick={() => { chartRef.current?.fitPriceScale(); }} title="Fit the chart to observed prices">Fit chart</button><button type="button" onClick={() => { chartRef.current?.toLive(); setSelectedTrade(null); }} title="Follow the newest source snapshot"><Icon name="target" size={12} />Follow</button></div>
         </div>
       </section>
+      <RoomChatDock key={asset} asset={asset} messages={chatMessages} onSendChat={onSendChat} chatMode={chatMode} chatStatus={chatStatus} currentUser={currentUser} />
+      <EntryGuide asset={asset} snapshot={snapshot} selectedTrade={selectedTrade} onInspect={inspectEntry} onPracticeSide={side => setPracticeSelection({ asset, side, key: Date.now() })} />
+      </div>
       <aside className="nw-sidebar" aria-label="Bot activity and your practice">
         {hourlyBTC && <BTC1HPlan snapshot={snapshot} />}
         <CurrentPosition snapshot={snapshot} />
@@ -566,8 +570,6 @@ export default function BotWorkspace({
         <PracticeBox asset={asset} snapshot={snapshot} practice={normalizedPractice} selection={practiceSelection} onBuyPractice={onBuyPractice} onClosePractice={onClosePractice} onResetPractice={onResetPractice} />
         <PracticeHistory key={`${asset}:${normalizedPractice.attemptId || ''}`} asset={asset} practice={normalizedPractice} />
       </aside>
-      <RoomChatDock key={asset} asset={asset} messages={chatMessages} onSendChat={onSendChat} chatMode={chatMode} chatStatus={chatStatus} currentUser={currentUser} />
-      <EntryGuide asset={asset} snapshot={snapshot} selectedTrade={selectedTrade} onInspect={inspectEntry} onPracticeSide={side => setPracticeSelection({ asset, side, key: Date.now() })} />
     </div>
     <div className="nw-workspace-foot"><span><Icon name="shield" size={12} />PAPER trading · simulated funds</span><span>{mode === 'demo' ? 'Design preview — sample prices and positions' : mode === 'replay' ? 'Recorded source data — not a live feed' : snapshot.updatedAt ? `Source update ${clock(snapshot.updatedAt)}` : 'No source connected'}{isFull && <span className="nw-escape-hint"> · Esc to exit</span>}</span></div>
   </div>;
