@@ -774,3 +774,40 @@
 .nw-hourly-collection dd { margin:1px 0 0; font-size:13px; font-weight:600; overflow-wrap:anywhere; }
 .nw-hourly-collection > p { color:#88a3af; font-size:10px; line-height:1.5; margin:10px 0 0; }
 @media (max-width: 670px) { .nw-hourly-collection dl { grid-template-columns:1fr 1fr; } }
+
+/* Five-room Nautilus refresh · legible BTC target / official strike ladder.
+   Preserve chart canvas geometry and reveal chat/entry guide sooner. */
+.nw-cockpit .nw-target-value { gap: 7px; margin-top: 5px; }
+.nw-cockpit .nw-target-value span { font-size: 12px; color: #b4d2de; font-weight: 700; }
+.nw-cockpit .nw-target-value strong { font-size: clamp(15px, 1.1vw, 18px); color: #ffe0a0; font-weight: 800; letter-spacing: .2px; }
+.nw-cockpit .nw-hourly-ladder-head { font-size: 12px; color: #a5c7d4; font-weight: 750; }
+.nw-cockpit .nw-hourly-ladder-rows > div { font-size: clamp(13px, 1vw, 15px); min-height: 34px; padding-block: 8px; }
+.nw-cockpit .nw-hourly-ladder-rows { max-height: 245px; }
+.nw-cockpit .nw-hourly-collection { padding: 0 12px 7px; }
+.nw-cockpit .nw-hourly-collection > summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 11px 2px; font-size: 12px; font-weight: 750; color: #d6f1f7; }
+.nw-cockpit .nw-hourly-collection > summary span { color: #ffc86d; text-align: right; }
+.nw-cockpit .nw-hourly-collection > summary:focus-visible { outline: 2px solid #6bd4e2; outline-offset: 2px; }
+.nw-cockpit .nw-hourly-collection dl { gap: 5px; }
+.nw-cockpit .nw-hourly-collection dl > div { padding: 3px 8px; }
+.nw-cockpit .nw-hourly-collection dt { font-size: 10px; }
+.nw-cockpit .nw-hourly-collection dd { font-size: 12px; }
+.nw-cockpit .nw-hourly-collection > p { font-size: 10px; line-height: 1.4; margin: 6px 0 4px; }
+.nw-parent-insight { padding-bottom: 10px; }
+.nw-parent-insight > strong { display: block; padding: 2px 12px 0; color: #f5c975; font-size: 12px; }
+.nw-parent-insight > p { color: #a1c3d1; padding: 5px 12px 0; font-size: 11px; line-height: 1.4; }
+@media (min-width: 1181px) {
+  .nw-cockpit .nw-layout { grid-template-rows: auto 40px auto; }
+  .nw-cockpit .nw-chart-panel { min-height: 0; }
+  .nw-cockpit .nw-chart-host { min-height: clamp(295px, 35svh, 415px); max-height: clamp(330px, 39svh, 440px); flex: 0 0 auto; }
+  .nw-cockpit.nw-is-fullscreen .nw-chart-host { min-height: clamp(360px, 51svh, 700px); max-height: none; flex: 1 1 auto; }
+  .nw-cockpit .nw-entry-guide { min-height: 90px; }
+}
+@media (min-width: 651px) and (max-width: 1180px) {
+  .nw-cockpit .nw-chart-host { min-height: 340px; max-height: 440px; flex: 0 0 auto; }
+}
+@media (max-width: 650px) {
+  .nw-cockpit .nw-target-value span { font-size: 11px; }
+  .nw-cockpit .nw-target-value strong { font-size: 15px; }
+  .nw-cockpit .nw-chart-host { min-height: 325px; }
+  .nw-cockpit .nw-hourly-ladder-rows > div { font-size: 13px; }
+}
