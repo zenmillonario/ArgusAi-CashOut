@@ -1,5 +1,6 @@
-export const BOT_ASSETS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'];
-export const ASSET_NAMES = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', DOGE: 'Dogecoin' };
+// Display five rooms; historical DOGE member data stays on the backend.
+export const BOT_ASSETS = ['BTC', 'BTC15M', 'ETH', 'SOL', 'XRP'];
+export const ASSET_NAMES = { BTC: 'Bitcoin · 1 hour', BTC15M: 'Bitcoin · 15 minutes', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP' };
 const number = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
 const iso = seconds => Number.isFinite(seconds) ? new Date(seconds * 1000).toISOString() : null;
 
