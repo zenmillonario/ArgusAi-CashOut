@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deriveContractClock } from './contractClock.mjs';
+import { readRoomLayout, saveRoomLayout, currentPaperEntrySignal, shouldRevealNewEntry } from './roomLayout.mjs';
 import './nautilus.css';
 
 const ASSETS = {
@@ -556,8 +557,23 @@ export default function BotWorkspace({
   const chartRef = useRef(null);
   const [span, setSpan] = useState(3);
   const [television, setTelevision] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window === 'undefined' || window.innerWidth >= 900);
+  const compact = typeof window !== 'undefined' && window.innerWidth < 900;
+  const roomId = `${currentUser?.id || 'guest'}:${asset}:${compact ? 'compact' : 'wide'}`;
+  const storage = (() => { try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; } })();
+  const [layoutState, setLayoutState] = useState(() => ({
+    roomId, ...readRoomLayout(storage, currentUser?.id, asset, compact),
+  }));
+  const layout = layoutState.roomId === roomId ? layoutState
+    : { roomId, ...readRoomLayout(storage, currentUser?.id, asset, compact) };
+  const sidebarOpen = layout.sidebarOpen;
+  const [entryNotice, setEntryNotice] = useState(null);
+  const entryTracker = useRef({ asset, initialized: false, key: undefined });
+  const updateLayout = updater => setLayoutState(old => ({
+    ...old, ...updater(old.roomId === roomId ? old : layout), roomId,
+  }));
+  const toggleDock = section => updateLayout(prev => ({
+    dock: { ...prev.dock, [section]: !prev.dock[section] },
+  }));
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [selectedTrade, setSelectedTrade] = useState(null);
@@ -584,10 +600,39 @@ export default function BotWorkspace({
     return () => window.clearInterval(timer);
   }, [ticking, snapshot.contract?.id, snapshot.contract?.closeTime]);
   useEffect(() => {
+    if (layoutState.roomId !== roomId) {
+      setLayoutState({ roomId, ...readRoomLayout(storage, currentUser?.id, asset, compact) });
+    }
+  }, [roomId, layoutState.roomId]);
+  useEffect(() => {
+    if (layoutState.roomId === roomId) {
+      saveRoomLayout(storage, currentUser?.id, asset, compact, layoutState);
+    }
+  }, [layoutState, roomId]);
+  useEffect(() => {
     setSelectedTrade(null); setPracticeSelection(null); setLookingGlassInfo([]);
+    setEntryNotice(null);
+    entryTracker.current = { asset, initialized: false, key: undefined };
     chartRef.current?.toLive();
-    setSidebarOpen(window.innerWidth >= 900);
   }, [asset]);
+  useEffect(() => {
+    if (entryTracker.current.asset !== asset) entryTracker.current = { asset, initialized: false, key: undefined };
+    const source = snapshot?.native;
+    if (!source || !Number.isFinite(source.server_now)) return;
+    const signal = currentPaperEntrySignal(snapshot);
+    const previous = entryTracker.current.key;
+    entryTracker.current.key = signal?.key ?? null;
+    if (!entryTracker.current.initialized) {
+      entryTracker.current.initialized = true;
+      return; // An already-owned trade on first load is not a new entry.
+    }
+    if (shouldRevealNewEntry(previous, signal)) {
+      setEntryNotice(signal);
+      updateLayout(old => ({ cards: { ...old.cards, position: true } }));
+    } else if (!signal) {
+      setEntryNotice(null);
+    }
+  }, [asset, snapshot?.native]);
   useEffect(() => {
     if (!focusMode) return undefined;
     const previous = document.body.style.overflow;
@@ -606,6 +651,7 @@ export default function BotWorkspace({
   };
   const inspectTrade = useCallback(trade => {
     setSelectedTrade(trade);
+    updateLayout(old => ({ dock: { ...old.dock, learn: true } }));
     if (trade.native || trade.nativeTrade || valid(trade.entry_ts)) chartRef.current?.inspect(trade.native || trade.nativeTrade || trade);
     onInspectTrade?.(trade);
   }, [onInspectTrade]);
@@ -628,12 +674,22 @@ export default function BotWorkspace({
   const priceLabel = price(latestPrice);
   const hourlyBTC = asset === 'BTC';
 
-  return <div ref={workspaceRef} className={`nw-workspace nw-cockpit ${sidebarOpen ? '' : 'nw-sidebar-collapsed'} ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
+  const realizedBotNet = native?.accounting?.realized_net;
+  const toggleCard = name => {
+    updateLayout(old => ({ cards: { ...old.cards, [name]: !old.cards[name] } }));
+    if (name === 'position') setEntryNotice(null);
+  };
+  const showPractice = side => {
+    setPracticeSelection({ asset, side, key: Date.now() });
+    updateLayout(old => ({ dock: { ...old.dock, practice: true } }));
+  };
+
+  return <div ref={workspaceRef} className={`nw-workspace nw-cockpit nw-student-room ${sidebarOpen ? '' : 'nw-sidebar-collapsed'} ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
     <div className="nw-workspace-toolbar">
       <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{asset === 'BTC' ? 'Bitcoin · 1 Hour Contract' : asset === 'BTC15M' ? 'Bitcoin · 15 Minute Contract' : `${info.name} · 15 Minute Contract`}</h2><span>{asset} / USD</span></div><p>CHART CARTOGRAPHY <span> · </span> LOOKING GLASS <span> / </span> NAUTILUS</p></div></div>
       <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button
           className="nw-button nw-panel-toggle" type="button"
-          onClick={() => setSidebarOpen(open => !open)} aria-expanded={sidebarOpen}
+          onClick={() => { updateLayout(old => ({ sidebarOpen: !old.sidebarOpen })); setEntryNotice(null); }} aria-expanded={sidebarOpen}
           aria-label={sidebarOpen ? 'Hide right information panel' : 'Show right information panel'}
           title={sidebarOpen ? 'Give the chart maximum space' : 'Show position, trades and practice'}>
           <Icon name="menu" size={15}/><span>{sidebarOpen ? 'Hide panel' : 'Show panel'}</span>
@@ -647,6 +703,10 @@ export default function BotWorkspace({
           <QuoteInstrument side="YES" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
           <QuoteInstrument side="NO" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
           <div className={`nw-countdown nw-clock-instrument ${valid(remaining) && remaining <= 60 && !contractClock.ended ? 'nw-clock-urgent' : ''}`}><span className="nw-eyebrow">{timeLabel}</span><strong className={closePeriod ? 'nw-clock-close' : undefined}>{clockValue}{closePeriod && <small> {closePeriod}</small>}</strong><span className="nw-clock-caption">{contractClock.ended ? 'Awaiting next contract' : hourlyBTC ? '1-hour threshold contract' : '15-minute contract'}</span></div>
+          <div className="nw-net-instrument" aria-label="Realized PAPER bot net profit and loss">
+            <span className="nw-eyebrow">Realized / PAPER Net</span>
+            <strong className={valid(realizedBotNet) && realizedBotNet < 0 ? 'nw-negative' : 'nw-positive'}>{signedCash(realizedBotNet)}</strong>
+          </div>
         </div>
         <div className="nw-chart-controls"><div className="nw-chart-legend"><span><i className="nw-legend-ema9" />NAEVYR <b>9</b></span><span><i className="nw-legend-ema30" />THAERYON <b>30</b></span>{!hourlyBTC && <span className="nw-route-legend"><i className="nw-legend-route" />Looking Glass</span>}</div><div className="nw-range-controls" role="group" aria-label="Chart history range">{[1, 2, 3].map(count => <button type="button" key={count} onClick={() => setSpan(count)} className={span === count ? 'is-active' : ''} aria-pressed={span === count} title={`${count} contract${count > 1 ? 's' : ''} · ${count * (hourlyBTC ? 60 : 15)} minutes`}>{count}<span>{count === 1 ? ' contract' : ' contracts'}</span></button>)}</div></div>
         <NautilusCanvas native={native} span={span} television={television} asset={asset} mode={mode} onSelectTrade={inspectTrade} onLookingGlassInfo={setLookingGlassInfo} chartRef={chartRef} />
@@ -656,19 +716,75 @@ export default function BotWorkspace({
         </div>
       </section>
       <RoomChatDock key={asset} asset={asset} messages={chatMessages} onSendChat={onSendChat} chatMode={chatMode} chatStatus={chatStatus} currentUser={currentUser} />
-      <div className={`nw-bottom-studies ${hourlyBTC ? 'nw-bottom-hourly' : 'nw-bottom-fades'}`} aria-label={`${asset} learning and bot history`}>
-        <EntryGuide asset={asset} snapshot={snapshot} selectedTrade={selectedTrade} onInspect={inspectEntry} onPracticeSide={side => setPracticeSelection({ asset, side, key: Date.now() })} />
-        {hourlyBTC && <LargerParentInsight snapshot={snapshot} />}
-        <BotTrades trades={snapshot.trades} selectedTrade={selectedTrade} onInspectTrade={inspectTrade} />
       </div>
-      </div>
-      <aside className="nw-sidebar" aria-label="Strike selection, current bot position and your personal practice">
-        {hourlyBTC && <BTC1HPlan snapshot={snapshot} />}
-        <CurrentPosition snapshot={snapshot} />
-        <PracticeBox asset={asset} snapshot={snapshot} practice={normalizedPractice} selection={practiceSelection} onBuyPractice={onBuyPractice} onClosePractice={onClosePractice} onResetPractice={onResetPractice} />
-        <PracticeHistory key={`${asset}:${normalizedPractice.attemptId || ''}`} asset={asset} practice={normalizedPractice} />
+      <aside className="nw-sidebar" aria-label="Bot position, trades and hourly strike information">
+        <div className="nw-rail-top">
+          <strong>BOT / NAVIGATION</strong>
+          <button type="button" onClick={() => { updateLayout(() => ({ sidebarOpen: false })); setEntryNotice(null); }}
+            aria-label="Collapse right information panel">Hide panel</button>
+        </div>
+        <RailCard label="Current Position" expanded={layout.cards.position}
+          active={Boolean(entryNotice)} onToggle={() => toggleCard('position')}>
+          <CurrentPosition snapshot={snapshot} />
+        </RailCard>
+        <RailCard label="Realized / PAPER Net" expanded={layout.cards.net}
+          onToggle={() => toggleCard('net')}>
+          <div className="nw-rail-net-value">
+            <strong className={valid(realizedBotNet) && realizedBotNet < 0 ? 'nw-negative' : 'nw-positive'}>{signedCash(realizedBotNet)}</strong>
+            <small>Completed PAPER results · not your practice balance</small>
+          </div>
+        </RailCard>
+        <RailCard label="Past Bot Trades" expanded={layout.cards.trades}
+          onToggle={() => toggleCard('trades')}>
+          <BotTrades trades={snapshot.trades} selectedTrade={selectedTrade} onInspectTrade={inspectTrade} />
+        </RailCard>
+        {hourlyBTC && <RailCard label="Hourly Strike Ladder" expanded={layout.cards.ladder}
+          onToggle={() => toggleCard('ladder')}>
+          <BTC1HPlan snapshot={snapshot} />
+        </RailCard>}
       </aside>
     </div>
+    <section className="nw-bottom-dock" aria-label="Optional student practice and learning panels">
+      <div className="nw-dock-tabs" role="group" aria-label="Expand or collapse learning panels">
+        <button type="button" aria-expanded={layout.dock.practice}
+          className={layout.dock.practice ? 'is-active' : ''} onClick={() => toggleDock('practice')}>Your Practice</button>
+        <button type="button" aria-expanded={layout.dock.history}
+          className={layout.dock.history ? 'is-active' : ''} onClick={() => toggleDock('history')}>Your Practice Trades</button>
+        <button type="button" aria-expanded={layout.dock.learn}
+          className={layout.dock.learn ? 'is-active' : ''} onClick={() => toggleDock('learn')}>Learn from the Entry</button>
+        {hourlyBTC && <button type="button" aria-expanded={layout.dock.parent}
+          className={layout.dock.parent ? 'is-active' : ''} onClick={() => toggleDock('parent')}>EMA30 / Looking Glass</button>}
+        <span className="nw-dock-hint">Chart-first · open only what you need</span>
+      </div>
+      <div className="nw-dock-panels">
+        <div className="nw-dock-panel" hidden={!layout.dock.practice}>
+          <PracticeBox asset={asset} snapshot={snapshot} practice={normalizedPractice}
+            selection={practiceSelection} onBuyPractice={onBuyPractice}
+            onClosePractice={onClosePractice} onResetPractice={onResetPractice} />
+        </div>
+        <div className="nw-dock-panel" hidden={!layout.dock.history}>
+          <PracticeHistory key={`${asset}:${normalizedPractice.attemptId || ''}`} asset={asset} practice={normalizedPractice} />
+        </div>
+        <div className="nw-dock-panel" hidden={!layout.dock.learn}>
+          <EntryGuide asset={asset} snapshot={snapshot} selectedTrade={selectedTrade}
+            onInspect={inspectEntry} onPracticeSide={showPractice} />
+        </div>
+        {hourlyBTC && <div className="nw-dock-panel" hidden={!layout.dock.parent}>
+          <LargerParentInsight snapshot={snapshot} />
+        </div>}
+      </div>
+    </section>
+    {entryNotice && !sidebarOpen && <aside className="nw-position-popout" role="dialog" aria-modal="false"
+      aria-label={`New PAPER ${entryNotice.side} bot position`}>
+      <div className="nw-popout-head"><strong>BOT ENTRY DETECTED</strong>
+        <button type="button" onClick={() => setEntryNotice(null)} aria-label="Dismiss current position popup">Hide</button>
+      </div>
+      <CurrentPosition snapshot={snapshot} />
+      <button type="button" className="nw-popout-pin" onClick={() => {
+        updateLayout(old => ({ sidebarOpen: true, cards: { ...old.cards, position: true } }));
+        setEntryNotice(null);
+      }}>Pin to right panel</button>
+    </aside>}
     <div className="nw-workspace-foot"><span><Icon name="shield" size={12} />PAPER trading · simulated funds</span><span>{mode === 'demo' ? 'Design preview — sample prices and positions' : mode === 'replay' ? 'Recorded source data — not a live feed' : snapshot.updatedAt ? `Source update ${clock(snapshot.updatedAt)}` : 'No source connected'}{isFull && <span className="nw-escape-hint"> · Esc to exit</span>}</span></div>
   </div>;
 }
