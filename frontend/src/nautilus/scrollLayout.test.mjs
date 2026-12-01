@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = async relative => readFile(new URL(relative, import.meta.url), 'utf8');
 
-test('chart, chat ticker and entry guide form one left column independent of right rail', async () => {
+test('student-voted chart and room ticker form the left column; optional dock stays below', async () => {
   const ui = await read('./BotWorkspace.js');
   const from = ui.indexOf('<div className="nw-layout">');
   const end = ui.indexOf('<div className="nw-workspace-foot">', from);
@@ -12,9 +12,10 @@ test('chart, chat ticker and entry guide form one left column independent of rig
   const left = layout.indexOf('<div className="nw-left-column">');
   const chart = layout.indexOf('className="nw-panel nw-chart-panel"');
   const chat = layout.indexOf('<RoomChatDock ');
-  const learn = layout.indexOf('<EntryGuide ');
   const rail = layout.indexOf('<aside className="nw-sidebar"');
-  assert.ok(left < chart && chart < chat && chat < learn && learn < rail);
+  const dock = layout.indexOf('<section className="nw-bottom-dock"');
+  const learn = layout.indexOf('<EntryGuide ');
+  assert.ok(left < chart && chart < chat && chat < rail && rail < dock && dock < learn);
   assert.equal((layout.match(/<RoomChatDock /g) || []).length, 1);
   assert.equal((layout.match(/<EntryGuide /g) || []).length, 1);
 });

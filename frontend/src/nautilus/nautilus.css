@@ -1353,3 +1353,379 @@
     align-self: center;
   }
 }
+
+/* DEC 01 2026 · STUDENT-VOTED CHART CARTOGRAPHY / LOOKING GLASS
+   The source chart and PAPER execution models remain unchanged. The central
+   instrument owns the width; side and bottom tools are optional. */
+.nw-cockpit.nw-student-room .nw-layout,
+.nw-cockpit.nw-student-room.nw-tv .nw-layout,
+.nw-cockpit.nw-student-room.nw-is-fullscreen .nw-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 19vw, 310px);
+  grid-template-rows: auto;
+  grid-template-areas: "left rail";
+  align-items: start;
+  align-content: start;
+  position: relative;
+  gap: 8px;
+  min-height: 0;
+}
+.nw-cockpit.nw-student-room .nw-left-column {
+  grid-area: left;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  align-items: stretch;
+}
+.nw-cockpit.nw-student-room .nw-left-column > .nw-chart-panel {
+  min-height: 0;
+  flex: 0 0 auto;
+}
+.nw-cockpit.nw-student-room .nw-sidebar,
+.nw-cockpit.nw-student-room.nw-tv .nw-sidebar {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 7px;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.nw-cockpit.nw-student-room.nw-sidebar-collapsed .nw-layout,
+.nw-cockpit.nw-student-room.nw-sidebar-collapsed.nw-tv .nw-layout,
+.nw-cockpit.nw-student-room.nw-sidebar-collapsed.nw-is-fullscreen .nw-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "left";
+}
+.nw-cockpit.nw-student-room.nw-sidebar-collapsed .nw-sidebar {
+  display: none !important;
+}
+
+/* The app's vivid large price / YES / NO / clock, plus PAPER net. */
+.nw-cockpit.nw-student-room .nw-flight-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, .85fr) minmax(0, .85fr) minmax(112px, .84fr) minmax(110px, .86fr);
+  grid-template-areas: "price yes no clock net";
+  align-items: stretch;
+  gap: 5px;
+  padding: 6px;
+}
+.nw-cockpit.nw-student-room .nw-price-instrument { grid-area: price; }
+.nw-cockpit.nw-student-room .nw-quote-instrument-yes { grid-area: yes; }
+.nw-cockpit.nw-student-room .nw-quote-instrument-no { grid-area: no; }
+.nw-cockpit.nw-student-room .nw-countdown { grid-area: clock; }
+.nw-cockpit.nw-student-room .nw-net-instrument {
+  grid-area: net;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 8px 7px;
+  border-radius: 7px;
+  border: 1px solid #285c6e;
+  background: linear-gradient(150deg,#133846,#061e2b);
+}
+.nw-cockpit.nw-student-room .nw-net-instrument strong {
+  display: block;
+  font-size: clamp(16px, 1.65vw, 30px);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.nw-cockpit.nw-student-room .nw-net-instrument .nw-positive { color: #73f3ce; }
+.nw-cockpit.nw-student-room .nw-net-instrument .nw-negative { color: #ff8c95; }
+.nw-cockpit.nw-student-room .nw-price-instrument,
+.nw-cockpit.nw-student-room .nw-quote-instrument,
+.nw-cockpit.nw-student-room .nw-clock-instrument {
+  padding: 7px 8px;
+}
+.nw-cockpit.nw-student-room .nw-market-price {
+  font-size: clamp(21px, 2.15vw, 42px);
+}
+.nw-cockpit.nw-student-room .nw-quote-instrument dd,
+.nw-cockpit.nw-student-room.nw-tv .nw-quote-instrument dd {
+  font-size: clamp(18px, 1.6vw, 29px);
+}
+.nw-cockpit.nw-student-room .nw-clock-instrument > strong {
+  font-size: clamp(24px, 2.1vw, 40px);
+}
+.nw-cockpit.nw-student-room .nw-chart-host,
+.nw-cockpit.nw-student-room.nw-tv .nw-chart-host {
+  height: clamp(375px, 52svh, 690px);
+  min-height: 0;
+  max-height: none;
+  flex: 0 0 auto;
+}
+.nw-cockpit.nw-student-room.nw-is-fullscreen .nw-chart-host,
+.nw-cockpit.nw-student-room.nw-is-fullscreen.nw-tv .nw-chart-host {
+  height: clamp(410px, 59svh, 790px);
+  min-height: 0;
+  max-height: none;
+  flex: 0 0 auto;
+}
+.nw-cockpit.nw-student-room.nw-sidebar-collapsed .nw-chart-host,
+.nw-cockpit.nw-student-room.nw-sidebar-collapsed.nw-is-fullscreen .nw-chart-host {
+  height: clamp(415px, 64svh, 820px);
+  min-height: 0;
+  max-height: none;
+  flex: 0 0 auto;
+}
+
+/* Slim right rail: positions, net, bot history and optional hourly ladder.
+   The individual summaries use real buttons, not a click-blocking overlay. */
+.nw-cockpit.nw-student-room .nw-rail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #8cc8d4;
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 1px 2px;
+}
+.nw-cockpit.nw-student-room .nw-rail-top button,
+.nw-cockpit.nw-student-room .nw-popout-head button {
+  min-height: 36px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  border: 1px solid #356778;
+  color: #c0eaf3;
+  background: #0b2c3d;
+}
+.nw-cockpit.nw-student-room .nw-rail-card {
+  min-width: 0;
+  border: 1px solid #28667d;
+  border-radius: 9px;
+  overflow: hidden;
+  background: linear-gradient(150deg,#0d2c3a,#071c2b);
+  box-shadow: inset 0 1px #c0f6ff14;
+}
+.nw-cockpit.nw-student-room .nw-rail-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: #123848;
+  color: #dcf5fb;
+  font-size: 12px;
+  font-weight: 750;
+}
+.nw-cockpit.nw-student-room .nw-rail-toggle:hover {
+  color: white;
+  background: #184757;
+}
+.nw-cockpit.nw-student-room .nw-rail-card-body > .nw-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.nw-cockpit.nw-student-room .nw-rail-card-body .nw-panel-heading {
+  display: none;
+}
+.nw-cockpit.nw-student-room .nw-rail-card-body .nw-position-main {
+  padding-top: 8px;
+}
+.nw-cockpit.nw-student-room .nw-rail-card-body .nw-trade-table {
+  padding: 4px 11px 8px;
+}
+.nw-cockpit.nw-student-room .nw-rail-net-value {
+  display: grid;
+  gap: 5px;
+  padding: 9px 13px 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nw-cockpit.nw-student-room .nw-rail-net-value > strong {
+  font-size: 25px;
+  font-weight: 750;
+}
+.nw-cockpit.nw-student-room .nw-rail-net-value > small {
+  font-size: 9px;
+  color: #86b1bf;
+  line-height: 1.4;
+}
+.nw-cockpit.nw-student-room .nw-rail-contact {
+  border-color: #6be4d6;
+  animation: nwNewPaperContact 2.6s ease-out 1;
+}
+@keyframes nwNewPaperContact {
+  0%, 45% { box-shadow: 0 0 14px 3px #58e2c75a; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Optional dock: practice isn't forced into chart space for veteran members.
+   Panels stay mounted while hidden so an entered budget/side isn't reset. */
+.nw-cockpit.nw-student-room .nw-bottom-dock {
+  margin-top: 9px;
+  border-top: 1px solid #245366;
+  padding-top: 8px;
+}
+.nw-cockpit.nw-student-room .nw-dock-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 7px;
+}
+.nw-cockpit.nw-student-room .nw-dock-tabs button {
+  min-height: 42px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 13px;
+  border-color: #32647b;
+  background: #0c2a3a;
+  color: #b3d9e5;
+}
+.nw-cockpit.nw-student-room .nw-dock-tabs button.is-active {
+  background: #175567;
+  border-color: #67dbe4;
+  color: #efffff;
+  box-shadow: inset 0 -2px #59d8de;
+}
+.nw-cockpit.nw-student-room .nw-dock-hint {
+  margin-left: auto;
+  color: #6f9bad;
+  font-size: 9px;
+}
+.nw-cockpit.nw-student-room .nw-dock-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr));
+  align-items: start;
+  gap: 8px;
+}
+.nw-cockpit.nw-student-room .nw-dock-panel { min-width: 0; }
+.nw-cockpit.nw-student-room .nw-dock-panel[hidden] { display: none !important; }
+.nw-cockpit.nw-student-room .nw-dock-panel > .nw-panel {
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+}
+.nw-cockpit.nw-student-room .nw-dock-panel .nw-practice-panel {
+  border: 1px solid #398b85;
+}
+.nw-cockpit.nw-student-room .nw-dock-panel .nw-entry-guide {
+  padding-bottom: 12px;
+}
+
+/* New genuine source entry opens a floating non-modal panel only when the
+   right rail is hidden. It stays closed once dismissed until the NEXT entry. */
+.nw-cockpit.nw-student-room .nw-position-popout {
+  position: fixed;
+  z-index: 500;
+  top: clamp(70px, 15svh, 160px);
+  right: max(10px, 2vw);
+  width: min(318px,calc(100vw - 20px));
+  max-height: min(70svh,550px);
+  overflow-y: auto;
+  border: 1px solid #63e4ca;
+  border-radius: 12px;
+  background: #0b2a38f7;
+  box-shadow: 0 6px 40px #010c1390,0 0 16px #65e9ca4d;
+  padding: 8px 10px 11px;
+}
+.nw-cockpit.nw-student-room .nw-popout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #8bffe0;
+  font-size: 11px;
+  letter-spacing: .8px;
+}
+.nw-cockpit.nw-student-room .nw-position-popout .nw-panel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.nw-cockpit.nw-student-room .nw-popout-pin {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 7px;
+  color: #e5ffff;
+  border-color: #4cbaba;
+  background: #13545b;
+}
+@media (min-width: 900px) and (max-width: 1250px) {
+  .nw-cockpit.nw-student-room .nw-layout,
+  .nw-cockpit.nw-student-room.nw-tv .nw-layout {
+    grid-template-columns: minmax(0,1fr) clamp(238px,26vw,300px);
+  }
+  .nw-cockpit.nw-student-room .nw-flight-deck {
+    grid-template-columns: minmax(0,1.38fr) minmax(0,.8fr) minmax(0,.8fr) minmax(100px,.8fr) minmax(105px,.75fr);
+  }
+  .nw-cockpit.nw-student-room .nw-chart-host {
+    height: clamp(300px,46svh,560px);
+  }
+}
+@media (max-width: 899px) {
+  /* On a phone the open tool rail slides over the chart rather than
+     squeezing the historical candles. Natural page scroll is preserved. */
+  .nw-cockpit.nw-student-room .nw-layout,
+  .nw-cockpit.nw-student-room.nw-tv .nw-layout,
+  .nw-cockpit.nw-student-room.nw-is-fullscreen .nw-layout {
+    display: block;
+    position: relative;
+    min-width: 0;
+  }
+  .nw-cockpit.nw-student-room .nw-sidebar {
+    position: absolute;
+    z-index: 25;
+    top: 0;
+    right: 0;
+    width: min(310px,83vw);
+    max-height: 77svh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #3c8497;
+    border-radius: 10px;
+    background: #061a27fa;
+    padding: 7px;
+    box-shadow: -12px 12px 36px #000b;
+  }
+  .nw-cockpit.nw-student-room .nw-chart-host,
+  .nw-cockpit.nw-student-room.nw-tv .nw-chart-host {
+    height: clamp(290px,52svh,500px);
+    min-height: 0;
+  }
+  .nw-cockpit.nw-student-room .nw-net-instrument strong { font-size: 18px; }
+  .nw-cockpit.nw-student-room .nw-flight-deck {
+    grid-template-columns: minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.8fr) minmax(96px,.75fr) minmax(95px,.75fr);
+    gap: 3px;
+    padding: 4px;
+  }
+  .nw-cockpit.nw-student-room .nw-price-instrument,
+  .nw-cockpit.nw-student-room .nw-quote-instrument,
+  .nw-cockpit.nw-student-room .nw-clock-instrument { padding: 5px; }
+  .nw-cockpit.nw-student-room .nw-market-price { font-size: clamp(19px,3vw,29px); }
+  .nw-cockpit.nw-student-room .nw-quote-instrument dd { font-size: 17px; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .nw-cockpit.nw-student-room .nw-flight-deck {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas: "price clock" "yes no" "net net";
+  }
+  .nw-cockpit.nw-student-room .nw-net-instrument {
+    padding: 5px;
+    flex-direction: row;
+  }
+  .nw-cockpit.nw-student-room .nw-chart-host { height: clamp(295px,51svh,460px); }
+  .nw-cockpit.nw-student-room .nw-dock-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nw-cockpit.nw-student-room .nw-rail-contact { animation: none !important; }
+}

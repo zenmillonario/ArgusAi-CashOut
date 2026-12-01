@@ -21,7 +21,7 @@ test('sonar positions derive from recorded source entries and completed EMA only
 });
 test('chart view can hide right panel without altering practice or quote gates',async () => {
  const src=await read('./BotWorkspace.js'), css=await read('./nautilus.css');
- assert.match(src,/setSidebarOpen\(open => !open\)/);
+ assert.match(src,/updateLayout\(old => \(\{ sidebarOpen: !old\.sidebarOpen \}\)\)/);
  assert.match(src,/nw-sidebar-collapsed/);
  assert.match(src,/onBuyPractice=\{onBuyPractice\}/);
  assert.match(css,/\.nw-cockpit\.nw-sidebar-collapsed \.nw-sidebar\s*\{\s*display:\s*none;/);

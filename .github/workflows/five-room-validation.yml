@@ -8,6 +8,7 @@ on:
       - feature/tachyos-01135-inherited-tp-publisher-compat-20261130
       - feature/tachyos-01136-orbit-publisher-compat-20261130
       - feature/tachyos-01137-echonav-sonar-practice-20261130
+      - feature/cashoutai-chart-first-collapsible-docks-20261201
       - fix/nautilus-compact-bottom-studies-20261130
   workflow_dispatch:
 permissions:
