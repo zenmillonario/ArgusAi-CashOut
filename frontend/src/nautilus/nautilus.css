@@ -1311,3 +1311,45 @@
 }
 /* Current practice UI still responds exclusively to verified executable
    native bid/ask prices; sonar overlays never alter source data. */
+
+/* GPS / fishfinder presentation: the chart is the main instrument.
+   Collapse is a user's presentation choice; it never changes data/paper. */
+.nw-cockpit.nw-sidebar-collapsed .nw-layout,
+.nw-cockpit.nw-sidebar-collapsed.nw-tv .nw-layout,
+.nw-cockpit.nw-sidebar-collapsed.nw-is-fullscreen .nw-layout {
+  grid-template-columns: minmax(0,1fr);
+  grid-template-areas: "left";
+}
+.nw-cockpit.nw-sidebar-collapsed .nw-sidebar { display: none; }
+.nw-cockpit.nw-sidebar-collapsed .nw-chart-host { height: clamp(350px, 57svh, 720px); }
+.nw-cockpit.nw-sidebar-collapsed.nw-is-fullscreen .nw-chart-host {
+  height: clamp(380px, 62svh, 760px);
+}
+.nw-cockpit .nw-panel-toggle { min-width: 90px; }
+@media (min-width: 900px) {
+  .nw-cockpit .nw-layout:not(.nw-custom-layout) {
+    grid-template-columns: minmax(0,1fr) clamp(260px,20vw,315px);
+  }
+  .nw-cockpit.nw-sidebar-collapsed .nw-layout { grid-template-columns: minmax(0,1fr); }
+}
+@media (min-width: 900px) and (max-width: 1149px) {
+  .nw-cockpit .nw-layout:not(.nw-custom-layout) {
+    grid-template-columns: minmax(0,1fr) clamp(254px,27vw,298px);
+  }
+  .nw-cockpit.nw-sidebar-collapsed .nw-layout { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 899px) {
+  .nw-cockpit.nw-sidebar-collapsed .nw-layout { grid-template-areas: "left"; }
+  .nw-cockpit .nw-panel-toggle { min-width: 40px; }
+  .nw-cockpit .nw-panel-toggle span { display: none; }
+  .nw-cockpit.nw-sidebar-collapsed .nw-chart-host { height: clamp(285px, 55svh, 520px); }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .nw-cockpit .nw-workspace-toolbar::after {
+    content: "Rotate sideways for full Chart Cartography";
+    color: #8dbbc7;
+    font-size: 9px;
+    letter-spacing: .2px;
+    align-self: center;
+  }
+}
