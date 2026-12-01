@@ -82,13 +82,15 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
   const [failure, setFailure] = useState('');
   const [sonar, setSonar] = useState({ entry: null, contact: null, exit: null });
   const sonarMemory = useRef({ initialized: false, closed: new Set(), orbitAt: null, contact: null, exit: null });
+  const latestModeRef = useRef(mode);
+  latestModeRef.current = mode;
   const updateSonar = chart => {
     const packet = chart.data || {};
     const memory = sonarMemory.current;
     const idOf = t => [t?.ticker, t?.position_id ?? t?.trade_id ?? t?.key, t?.entry_ts, t?.side].join('|');
     const closed = (packet.trades || []).filter(t => Number.isFinite(t.exit_ts) && t.closed === true);
     const closedKeys = new Set(closed.map(t => idOf(t) + ':' + t.exit_ts));
-    if (memory.initialized && mode === 'live') {
+    if (memory.initialized && latestModeRef.current === 'live') {
       const latest = closed.filter(t => !memory.closed.has(idOf(t) + ':' + t.exit_ts))
         .sort((a,b) => b.exit_ts - a.exit_ts)[0];
       const observed = latest?.exit_btc;
@@ -107,7 +109,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
     // Detection contacts come ONLY from completed source EMA observations.
     const ema = (packet.emas || []).filter(e => Number.isFinite(e.time) &&
       Number.isFinite(e.e9) && Number.isFinite(e.e30) && e.basis !== 'FORMING_ESTIMATE');
-    if (ema.length >= 4 && mode === 'live') {
+    if (ema.length >= 4 && latestModeRef.current === 'live') {
       const current = ema.at(-1), prior = ema.at(-4);
       const now = Number(packet.market?.time);
       const gap = current.e9-current.e30, previous = prior.e9-prior.e30;
