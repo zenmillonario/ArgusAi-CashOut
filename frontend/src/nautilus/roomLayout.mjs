@@ -49,7 +49,9 @@ export function currentPaperEntrySignal(snapshot, now = Date.now() / 1000) {
   if (native?.mode !== 'PAPER_ONLY' || native.readonly !== true ||
       run?.stopped !== false || run?.review !== false || run?.fresh !== true ||
       !Number.isFinite(native.server_now) || Math.abs(now - native.server_now) > 20 ||
-      !market?.ticker || !Array.isArray(native.positions)) return null;
+      !market?.ticker || market.fresh !== true ||
+      !Number.isFinite(market.close_ts) || market.close_ts <= now ||
+      !Array.isArray(native.positions)) return null;
   const position = native.positions
     .filter(p => p && p.ticker === market.ticker && p.closed !== true &&
       ['YES', 'NO'].includes(p.side) &&
