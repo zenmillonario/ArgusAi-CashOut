@@ -29,6 +29,7 @@ function Icon({ name, size = 18, ...props }) {
     expand: <><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" /></>,
     collapse: <><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3" /></>,
     monitor: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></>,
+    menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     reset: <><path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6" /></>,
     send: <><path d="m21 3-7 18-4-7-7-4L21 3ZM10 14l5-5" /></>,
     arrow: <><path d="M5 12h14m-6-6 6 6-6 6" /></>,
@@ -629,7 +630,7 @@ export default function BotWorkspace({
 
   return <div ref={workspaceRef} className={`nw-workspace nw-cockpit ${sidebarOpen ? '' : 'nw-sidebar-collapsed'} ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
     <div className="nw-workspace-toolbar">
-      <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{asset === 'BTC' ? 'Bitcoin · 1 Hour Contract' : `${info.name} · 15 Minute Contract`}</h2><span>{asset} / USD</span></div><p>CHART CARTOGRAPHY <span> · </span> LOOKING GLASS <span> / </span> NAUTILUS</p></div></div>
+      <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{asset === 'BTC' ? 'Bitcoin · 1 Hour Contract' : asset === 'BTC15M' ? 'Bitcoin · 15 Minute Contract' : `${info.name} · 15 Minute Contract`}</h2><span>{asset} / USD</span></div><p>CHART CARTOGRAPHY <span> · </span> LOOKING GLASS <span> / </span> NAUTILUS</p></div></div>
       <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button
           className="nw-button nw-panel-toggle" type="button"
           onClick={() => setSidebarOpen(open => !open)} aria-expanded={sidebarOpen}
