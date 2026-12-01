@@ -6,6 +6,7 @@ on:
       - fix/nautilus-chart-scroll-layout-20261130
       - feature/tachyos-01134-proof-join-app-compat-20261130
       - feature/tachyos-01135-inherited-tp-publisher-compat-20261130
+      - feature/tachyos-01136-orbit-publisher-compat-20261130
       - fix/nautilus-compact-bottom-studies-20261130
   workflow_dispatch:
 permissions:
