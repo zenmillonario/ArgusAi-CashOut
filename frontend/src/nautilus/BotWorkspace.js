@@ -137,7 +137,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
     const open = (packet.positions || []).find(p => p.ticker===packet.market?.ticker &&
       p.state !== 'AWAIT_OFFICIAL_SETTLEMENT' && p.closed !== true);
     const candidate = chart.selected || (open &&
-      (packet.trades || []).find(t => idOf(t) === idOf(open)));
+      ((packet.trades || []).find(t => idOf(t) === idOf(open)) || open));
     const marker = candidate && (chart.markers || []).find(m =>
       m.event === 'entry' && idOf(m.trade) === idOf(candidate));
     const entry = marker ? coord(marker.x, marker.y,
