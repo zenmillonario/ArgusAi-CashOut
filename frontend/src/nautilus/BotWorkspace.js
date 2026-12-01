@@ -555,6 +555,8 @@ export default function BotWorkspace({
   const chartRef = useRef(null);
   const [span, setSpan] = useState(3);
   const [television, setTelevision] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window === 'undefined' || window.innerWidth >= 900);
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [selectedTrade, setSelectedTrade] = useState(null);
@@ -580,7 +582,11 @@ export default function BotWorkspace({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [ticking, snapshot.contract?.id, snapshot.contract?.closeTime]);
-  useEffect(() => { setSelectedTrade(null); setPracticeSelection(null); setLookingGlassInfo([]); chartRef.current?.toLive(); }, [asset]);
+  useEffect(() => {
+    setSelectedTrade(null); setPracticeSelection(null); setLookingGlassInfo([]);
+    chartRef.current?.toLive();
+    setSidebarOpen(window.innerWidth >= 900);
+  }, [asset]);
   useEffect(() => {
     if (!focusMode) return undefined;
     const previous = document.body.style.overflow;
@@ -621,10 +627,16 @@ export default function BotWorkspace({
   const priceLabel = price(latestPrice);
   const hourlyBTC = asset === 'BTC';
 
-  return <div ref={workspaceRef} className={`nw-workspace nw-cockpit ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
+  return <div ref={workspaceRef} className={`nw-workspace nw-cockpit ${sidebarOpen ? '' : 'nw-sidebar-collapsed'} ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
     <div className="nw-workspace-toolbar">
       <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{asset === 'BTC' ? 'Bitcoin · 1 Hour Contract' : `${info.name} · 15 Minute Contract`}</h2><span>{asset} / USD</span></div><p>CHART CARTOGRAPHY <span> · </span> LOOKING GLASS <span> / </span> NAUTILUS</p></div></div>
-      <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
+      <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button
+          className="nw-button nw-panel-toggle" type="button"
+          onClick={() => setSidebarOpen(open => !open)} aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? 'Hide right information panel' : 'Show right information panel'}
+          title={sidebarOpen ? 'Give the chart maximum space' : 'Show position, trades and practice'}>
+          <Icon name="menu" size={15}/><span>{sidebarOpen ? 'Hide panel' : 'Show panel'}</span>
+        </button><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
     </div>
     <div className="nw-layout">
       <div className="nw-left-column">
