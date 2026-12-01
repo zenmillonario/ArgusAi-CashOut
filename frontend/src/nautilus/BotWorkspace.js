@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { deriveContractClock } from './contractClock.mjs';
 import { readRoomLayout, saveRoomLayout, currentPaperEntrySignal, shouldRevealNewEntry } from './roomLayout.mjs';
 import './nautilus.css';
@@ -661,12 +661,12 @@ export default function BotWorkspace({
       catch (error) { setFocusMode(true); }
     } else setFocusMode(true);
   };
-  const inspectTrade = useCallback(trade => {
+  const inspectTrade = trade => {
     setSelectedTrade(trade);
     updateLayout(old => ({ dock: { ...old.dock, learn: true } }));
     if (trade.native || trade.nativeTrade || valid(trade.entry_ts)) chartRef.current?.inspect(trade.native || trade.nativeTrade || trade);
     onInspectTrade?.(trade);
-  }, [onInspectTrade]);
+  };
   const inspectEntry = nativeEntry => {
     inspectTrade(nativeEntry);
     if (chartRef.current && valid(nativeEntry.entry_ts)) {
