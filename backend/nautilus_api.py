@@ -260,12 +260,14 @@ def sanitize_snapshot(packet, asset, now=None):
     hourly_btc_versions = frozenset(("0.0.11.31_BTC1H_RELEASE_MAIN_PAPER",
                                       "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER",
                                                          "0.0.11.33_BTC1H_LATE_BOUNCE_MAIN_PAPER",
-                                      "0.0.11.35_BTC1H_SPINE_STRIKE_PAPER"))
+                                      "0.0.11.35_BTC1H_SPINE_STRIKE_PAPER",
+                                      "0.0.11.36_BTC1H_MULTI_HOUR_ORBIT_PAPER"))
     hourly_btc = asset == "BTC" and version in hourly_btc_versions
     allowed_15m_versions = frozenset((
         "0.0.11.33_15M_EDGE_FADE_PAPER",
         "0.0.11.34_15M_PROOF_JOIN_PAPER",
         "0.0.11.35_15M_INHERITED_TP_PAPER",
+        "0.0.11.36_15M_ORBIT_TP_PAPER",
     ))
     supported_fade = asset in ("BTC15M", "ETH", "SOL", "XRP") and version in allowed_15m_versions
     shape_first_version = "0.0.11.27_SHAPE_FIRST_CONNECTED_PAPER"
@@ -403,7 +405,8 @@ def trusted_quote(document, asset, contract_id, side, action, now=None):
     hourly_btc = asset == "BTC" and engine_version in ("0.0.11.31_BTC1H_RELEASE_MAIN_PAPER",
                                                         "0.0.11.32_BTC1H_REPRICING_MAIN_PAPER",
                                                          "0.0.11.33_BTC1H_LATE_BOUNCE_MAIN_PAPER",
-                                                         "0.0.11.35_BTC1H_SPINE_STRIKE_PAPER")
+                                                         "0.0.11.35_BTC1H_SPINE_STRIKE_PAPER",
+                                                         "0.0.11.36_BTC1H_MULTI_HOUR_ORBIT_PAPER")
     contract_prefix = ("KXBTCD-" if hourly_btc else "KXBTC15M-" if asset == "BTC15M"
                        else "KX" + asset + "15M-")
     if not isinstance(contract_id, str) or not contract_id.startswith(contract_prefix) or any(value != contract_id for value in (market.get("ticker"), quote.get("ticker"), verified.get("ticker"))):
