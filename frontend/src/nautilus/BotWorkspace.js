@@ -283,6 +283,18 @@ function LargerParentInsight({ snapshot }) {
   </section>;
 }
 
+function RailCard({ label, expanded, onToggle, active = false, children }) {
+  return <section className={`nw-rail-card ${active ? 'nw-rail-contact' : ''}`}
+    aria-label={label}>
+    <button type="button" className="nw-rail-toggle" onClick={onToggle}
+      aria-expanded={expanded} aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`}>
+      <span>{label}</span><Icon name="chevron" size={15}
+        style={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
+    </button>
+    {expanded && <div className="nw-rail-card-body">{children}</div>}
+  </section>;
+}
+
 function CurrentPosition({ snapshot }) {
   const position = snapshot?.position;
   const pnl = position?.netPnl;
