@@ -29,6 +29,7 @@ function Icon({ name, size = 18, ...props }) {
     expand: <><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" /></>,
     collapse: <><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3" /></>,
     monitor: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></>,
+    menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     reset: <><path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6" /></>,
     send: <><path d="m21 3-7 18-4-7-7-4L21 3ZM10 14l5-5" /></>,
     arrow: <><path d="M5 12h14m-6-6 6 6-6 6" /></>,
@@ -80,6 +81,73 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
   const lookingGlassInfoRef = useRef(onLookingGlassInfo);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState('');
+  const [sonar, setSonar] = useState({ entry: null, contact: null, exit: null });
+  const sonarMemory = useRef({ initialized: false, closed: new Set(), orbitAt: null, contact: null, exit: null });
+  const latestModeRef = useRef(mode);
+  latestModeRef.current = mode;
+  const updateSonar = chart => {
+    const packet = chart.data || {};
+    const memory = sonarMemory.current;
+    const idOf = t => [t?.ticker, t?.position_id ?? t?.trade_id ?? t?.key, t?.entry_ts, t?.side].join('|');
+    const closed = (packet.trades || []).filter(t => Number.isFinite(t.exit_ts) && t.closed === true);
+    const closedKeys = new Set(closed.map(t => idOf(t) + ':' + t.exit_ts));
+    if (memory.initialized && latestModeRef.current === 'live') {
+      const latest = closed.filter(t => !memory.closed.has(idOf(t) + ':' + t.exit_ts))
+        .sort((a,b) => b.exit_ts - a.exit_ts)[0];
+      const observed = latest?.exit_btc;
+      if (latest && observed?.available === true && Number.isFinite(observed.price)) {
+        memory.exit = { time: latest.exit_ts, price: observed.price, until: Date.now() + 2500 };
+        window.setTimeout(() => {
+          if (sonarMemory.current.exit?.time === latest.exit_ts) {
+            sonarMemory.current.exit = null;
+            setSonar(old => ({ ...old, exit: null }));
+          }
+        }, 2600);
+      }
+    }
+    memory.closed = closedKeys;
+    memory.initialized = true;
+    // Detection contacts come ONLY from completed source EMA observations.
+    const ema = (packet.emas || []).filter(e => Number.isFinite(e.time) &&
+      Number.isFinite(e.e9) && Number.isFinite(e.e30) && e.basis !== 'FORMING_ESTIMATE');
+    if (ema.length >= 4 && latestModeRef.current === 'live') {
+      const current = ema.at(-1), prior = ema.at(-4);
+      const now = Number(packet.market?.time);
+      const gap = current.e9-current.e30, previous = prior.e9-prior.e30;
+      const newCross = gap*previous < 0;
+      const expand = Math.abs(gap) > Math.abs(previous)*1.28 &&
+        (current.e9-prior.e9)*gap>0 && Math.abs(gap-previous)>1e-6;
+      if ((newCross || expand) && current.time !== memory.orbitAt &&
+          Number.isFinite(now) && Math.abs(now-current.time)<180) {
+        memory.orbitAt = current.time;
+        memory.contact = { time: current.time, price: current.e9, until: Date.now()+2300 };
+        window.setTimeout(() => {
+          if (sonarMemory.current.contact?.time === current.time) {
+            sonarMemory.current.contact = null;
+            setSonar(old => ({ ...old, contact: null }));
+          }
+        }, 2400);
+      }
+    }
+    const coord = (x,y, label,side='YES') =>
+      Number.isFinite(x) && Number.isFinite(y) &&
+      x>=chart.left+5 && x<=chart.historyPlotRight-8 &&
+      y>=chart.top+9 && y<=chart.mainBottom-5
+        ? { left: x, top: y, label, side } : null;
+    const open = (packet.positions || []).find(p => p.ticker===packet.market?.ticker &&
+      p.state !== 'AWAIT_OFFICIAL_SETTLEMENT' && p.closed !== true);
+    const candidate = chart.selected || (open &&
+      ((packet.trades || []).find(t => idOf(t) === idOf(open)) || open));
+    const marker = candidate && (chart.markers || []).find(m =>
+      m.event === 'entry' && idOf(m.trade) === idOf(candidate));
+    const entry = marker ? coord(marker.x, marker.y,
+      'ENTRY '+marker.trade.side+' · '+Math.round(Number(marker.trade.entry_ask)*100)+'¢'+
+      (marker.annotation?' · CANDLE':''), marker.trade.side) : null;
+    const point = v => v ? coord(chart.x(v.time),chart.y(v.price),'OBSERVED','CONTACT') : null;
+    const contact = point(memory.contact), exit = point(memory.exit);
+    const next = { entry, contact, exit };
+    setSonar(old => JSON.stringify(old) === JSON.stringify(next) ? old : next);
+  };
   latestData.current = native;
   selectRef.current = onSelectTrade;
   lookingGlassInfoRef.current = onLookingGlassInfo;
@@ -95,6 +163,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
         chart.showLookingGlass = mode === 'live' && activeGlass(native, asset);
         chart.showLookingGlassInfo = false;
         chart.onLookingGlassInfo = lines => { if (!disposed) lookingGlassInfoRef.current?.(lines); };
+        chart.onViewport = () => { if (!disposed) updateSonar(chart); };
         chart.setSpan(span * contractSeconds, { persist: false });
         chartRef.current = chart;
         if (latestData.current) chart.setData(latestData.current);
@@ -150,6 +219,13 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
   return <div className="nw-chart-host">
     <canvas className="nw-native-canvas" ref={canvasRef} tabIndex={0} aria-label={`${asset} Nautilus chart. Arrow keys pan, plus and minus zoom, Home follows the latest data.`} />
     <div className="nw-chart-tooltip hidden" ref={tooltipRef} role="status" />
+    {sonar.entry && <div className={`nw-sonar-pin nw-sonar-entry ${sonar.entry.side==='NO'?'nw-sonar-no':''}`}
+      style={{ left: sonar.entry.left, top: sonar.entry.top }} aria-hidden="true">
+      <i /><span>{sonar.entry.label}</span></div>}
+    {sonar.contact && <div className="nw-sonar-pin nw-sonar-contact"
+      style={{ left: sonar.contact.left, top: sonar.contact.top }} aria-hidden="true"><i /></div>}
+    {sonar.exit && <div className="nw-sonar-pin nw-sonar-exit"
+      style={{ left: sonar.exit.left, top: sonar.exit.top }} aria-hidden="true"><i /></div>}
     {(!ready || !hasData || failure) && <div className="nw-chart-empty"><div className="nw-empty-orbit"><Icon name="pulse" size={30} /></div><strong>{failure || (!ready ? 'Preparing Nautilus' : 'Waiting for the bot feed')}</strong><span>{!failure && (hasData ? 'Opening the recorded chart' : 'The chart will appear when a source snapshot is available.')}</span></div>}
   </div>;
 }
@@ -480,6 +556,8 @@ export default function BotWorkspace({
   const chartRef = useRef(null);
   const [span, setSpan] = useState(3);
   const [television, setTelevision] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window === 'undefined' || window.innerWidth >= 900);
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [selectedTrade, setSelectedTrade] = useState(null);
@@ -505,7 +583,11 @@ export default function BotWorkspace({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [ticking, snapshot.contract?.id, snapshot.contract?.closeTime]);
-  useEffect(() => { setSelectedTrade(null); setPracticeSelection(null); setLookingGlassInfo([]); chartRef.current?.toLive(); }, [asset]);
+  useEffect(() => {
+    setSelectedTrade(null); setPracticeSelection(null); setLookingGlassInfo([]);
+    chartRef.current?.toLive();
+    setSidebarOpen(window.innerWidth >= 900);
+  }, [asset]);
   useEffect(() => {
     if (!focusMode) return undefined;
     const previous = document.body.style.overflow;
@@ -546,10 +628,16 @@ export default function BotWorkspace({
   const priceLabel = price(latestPrice);
   const hourlyBTC = asset === 'BTC';
 
-  return <div ref={workspaceRef} className={`nw-workspace nw-cockpit ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
+  return <div ref={workspaceRef} className={`nw-workspace nw-cockpit ${sidebarOpen ? '' : 'nw-sidebar-collapsed'} ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
     <div className="nw-workspace-toolbar">
-      <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{info.name}</h2><span>{asset} / USD</span></div><p>TACHYOS <span> / </span> NAUTILUS</p></div></div>
-      <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
+      <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{asset === 'BTC' ? 'Bitcoin · 1 Hour Contract' : asset === 'BTC15M' ? 'Bitcoin · 15 Minute Contract' : `${info.name} · 15 Minute Contract`}</h2><span>{asset} / USD</span></div><p>CHART CARTOGRAPHY <span> · </span> LOOKING GLASS <span> / </span> NAUTILUS</p></div></div>
+      <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button
+          className="nw-button nw-panel-toggle" type="button"
+          onClick={() => setSidebarOpen(open => !open)} aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? 'Hide right information panel' : 'Show right information panel'}
+          title={sidebarOpen ? 'Give the chart maximum space' : 'Show position, trades and practice'}>
+          <Icon name="menu" size={15}/><span>{sidebarOpen ? 'Hide panel' : 'Show panel'}</span>
+        </button><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
     </div>
     <div className="nw-layout">
       <div className="nw-left-column">
