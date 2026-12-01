@@ -194,6 +194,54 @@ class DualRoomTest(unittest.TestCase):
         with self.assertRaises(HTTPException):
             api.sanitize_snapshot(pkt, "BTC15M", now=NOW)
 
+    def test_01138_exact_room_identities_and_fresh_practice(self):
+        hourly = "0.0.11.38_BTC1H_VALUE_BAND_PAPER"
+        location = "0.0.11.38_15M_LOCATION_PAPER"
+        for route, symbol, ticker, version in (
+            ("BTC", "BTC", "KXBTCD-26NOV2921-T60499.99", hourly),
+            ("BTC15M", "BTC", "KXBTC15M-26NOV292100", location),
+            ("XRP", "XRP", "KXXRP15M-26NOV292100", location),
+            ("ETH", "ETH", "KXETH15M-26NOV292100", "0.0.11.37_15M_PREVIOUS_CONTRACT_PAPER"),
+            ("SOL", "SOL", "KXSOL15M-26NOV292100", "0.0.11.37_15M_PREVIOUS_CONTRACT_PAPER"),
+        ):
+            with self.subTest(route=route):
+                p = packet(version, ticker)
+                p["asset"]["symbol"] = symbol
+                projected = api.sanitize_snapshot(p, route, now=NOW)
+                self.assertEqual(projected["asset"]["symbol"], route)
+                self.assertEqual(projected["run"]["version"], version)
+                doc = {"snapshot": projected, "receivedAt": NOW}
+                self.assertEqual(api.trusted_quote(doc, route, ticker, "YES", "buy", now=NOW), .19)
+                with self.assertRaises(HTTPException):
+                    api.trusted_quote(doc, route, ticker, "YES", "buy", now=NOW+8)
+                p["run"]["version"] = "mismatched"
+                with self.assertRaises(HTTPException):
+                    api.sanitize_snapshot(p, route, now=NOW)
+
+    def test_01138_wrong_room_and_hourly_wait(self):
+        hourly = "0.0.11.38_BTC1H_VALUE_BAND_PAPER"
+        location = "0.0.11.38_15M_LOCATION_PAPER"
+        p = packet(hourly, "KXBTCD-26NOV2921-T60499.99")
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(p, "BTC15M", now=NOW)
+        p["market"]["ticker"] = None
+        p["quote"]["ticker"] = None
+        p["quote"]["last_verified"]["ticker"] = None
+        p["market"]["close_ts"] = None
+        source = api.sanitize_snapshot(p, "BTC", now=NOW)
+        doc = {"snapshot": source, "receivedAt": NOW}
+        self.assertEqual(api.snapshot_state(doc, now=NOW), "observing")
+        with self.assertRaises(HTTPException):
+            api.trusted_quote(doc, "BTC", "KXBTCD-26NOV2921-T60499.99", "YES", "buy", now=NOW)
+        p = packet(location, "KXBTCD-26NOV2921-T60499.99")
+        with self.assertRaises(HTTPException):
+            api.sanitize_snapshot(p, "BTC", now=NOW)
+        for route in ("ETH", "SOL"):
+            p = packet(location, "KX"+route+"15M-26NOV292100")
+            p["asset"]["symbol"] = route
+            with self.assertRaises(HTTPException):
+                api.sanitize_snapshot(p, route, now=NOW)
+
     def test_false_symbol_or_version_not_accepted(self):
         p=packet("0.0.11.33_15M_EDGE_FADE_PAPER","KXBTC15M-26NOV292100")
         p["asset"]["symbol"]="DOGE"
