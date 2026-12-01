@@ -1236,3 +1236,78 @@
 .nw-cockpit .nw-contract-count { min-width: 62px; }
 .nw-cockpit .nw-contract-count > strong { display: block; min-width: 4ch; text-align: right; }
 .nw-cockpit .nw-side-option small { min-height: 1em; }
+
+/* Nautilus Chart Cartography: educational room title and source-only sonar.
+   A ping marks an OBSERVED event, not a trading signal or future price. */
+.nw-cockpit .nw-title-line h2 {
+  font-size: clamp(14px, 1.25vw, 19px);
+  white-space: nowrap;
+  letter-spacing: -.3px;
+}
+.nw-cockpit .nw-room-title p {
+  color: #72dfea;
+  font-size: 9px;
+  letter-spacing: 1.08px;
+}
+.nw-cockpit .nw-sonar-pin {
+  --sonar-color: #68f2ee;
+  position: absolute;
+  z-index: 13;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.nw-sonar-pin i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sonar-color);
+  box-shadow: 0 0 6px 2px var(--sonar-color), 0 0 18px 3px #55deef40;
+}
+.nw-sonar-pin i::before, .nw-sonar-pin i::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1.6px solid var(--sonar-color);
+  border-radius: 50%;
+  opacity: 0;
+}
+.nw-sonar-entry { --sonar-color: #61f2c9; }
+.nw-sonar-entry.nw-sonar-no { --sonar-color: #ffd08a; }
+.nw-sonar-contact { --sonar-color: #72e7f4; }
+.nw-sonar-exit { --sonar-color: #a9bacb; }
+.nw-sonar-entry span {
+  position: absolute;
+  bottom: 11px;
+  left: 10px;
+  padding: 3px 6px;
+  border: 1px solid var(--sonar-color);
+  border-radius: 5px;
+  background: #061a28ef;
+  color: #f3ffff;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nw-sonar-entry i::before { animation: nwSonarPing 3.25s ease-out infinite; }
+  .nw-sonar-entry i::after { animation: nwSonarPing 3.25s ease-out 1.3s infinite; }
+  .nw-sonar-contact i::before, .nw-sonar-exit i::before {
+    animation: nwSonarPing 1.22s ease-out 2;
+  }
+  @keyframes nwSonarPing {
+    0% { opacity: .88; transform: scale(.5); }
+    90% { opacity: .12; }
+    100% { opacity: 0; transform: scale(2.1); }
+  }
+}
+@media (max-width: 650px) {
+  .nw-cockpit .nw-title-line { align-items: flex-start; flex-direction: column; gap: 1px; }
+  .nw-cockpit .nw-title-line h2 { font-size: 13px; }
+  .nw-cockpit .nw-room-title p { font-size: 7px; letter-spacing: .45px; }
+}
+/* Current practice UI still responds exclusively to verified executable
+   native bid/ask prices; sonar overlays never alter source data. */
