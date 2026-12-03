@@ -21,6 +21,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Query, Request
 
 try:
+    from .nautilus_snapshot_transport import SnapshotTransport
     from .membership import active_membership, MEMBERSHIP_REQUIRED
     from .kalshi_settlements import NautilusSettlementService
     from .nautilus_session_notices import NautilusSessionNotices, canonical_run_id
@@ -29,6 +30,7 @@ try:
         reset_account, to_money_units,
     )
 except ImportError:  # Existing deployment imports server.py as a top-level module.
+    from nautilus_snapshot_transport import SnapshotTransport
     from membership import active_membership, MEMBERSHIP_REQUIRED
     from kalshi_settlements import NautilusSettlementService
     from nautilus_session_notices import NautilusSessionNotices, canonical_run_id
@@ -553,6 +555,7 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
     router = APIRouter(prefix="/api/nautilus", tags=["Nautilus PAPER"])
     settlements = settlement_service or NautilusSettlementService(db)
     session_notices = NautilusSessionNotices(db)
+    transport = SnapshotTransport()
 
     async def announce_accepted_run(document):
         try:
@@ -580,6 +583,13 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
     async def get_bot(asset: str, request: Request):
         await _member(request, db)
         asset = _asset(asset)
+        if request.query_params.get("transport") == "delta1":
+            base = request.query_params.get("base")
+            if base is not None and len(base) > 64:
+                _error(400, "Invalid chart revision.")
+            document = await transport.read(db.nautilus_snapshots, asset)
+            return transport.response(asset, document, base, snapshot_state(document),
+                                      _iso(document["receivedAt"]) if document else None)
         document = await db.nautilus_snapshots.find_one({"_id": asset})
         return {"snapshot": document["snapshot"] if document else None, "state": snapshot_state(document), "receivedAt": _iso(document["receivedAt"]) if document else None}
 
@@ -622,6 +632,7 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
                 if getattr(error, "code", None) == 11000:
                     _error(409, "A source snapshot arrived concurrently. Publish the next native packet.")
                 raise
+        transport.accepted(asset, document)
         await announce_accepted_run(document)
         return {"accepted": True, "asset": asset, "receivedAt": _iso(now)}
 
