@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import BotWorkspace from './BotWorkspace';
 import { adaptNativeSnapshot, accountMarks, BOT_ASSETS } from './snapshotAdapter';
 import { mergeSnapshotResponse } from './snapshotTransport.mjs';
+import { mergeObserver } from './observerStudy.mjs';
 import { calculateAccountSummary, practiceTradeHistory, quotePurchase } from './practiceEngine';
 import { preferNewerPracticeLedger, roomAssetsToPoll, startVisiblePolling } from './roomPolling.mjs';
 
@@ -20,6 +21,7 @@ export function loadNautilusChart() {
 
 export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [feeds, setFeeds] = useState({});
+  const [observerFeed,setObserverFeed] = useState(null);
   const feedTransport = useRef({ session: null, feeds: {} });
   const [clockTick, setClockTick] = useState(Date.now());
   const [ledger, setLedger] = useState(null);
@@ -147,6 +149,25 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const account = ledger?.account;
   const summary = account ? calculateAccountSummary(account, accountMarks(account, snapshots)) : {};
   const snapshot = snapshots[asset] || adaptNativeSnapshot(null, asset);
+  const observe = snapshot.feedIndicator !== 'connected' && snapshot.mode !== 'live' && snapshot.mode !== 'replay';
+  useEffect(() => {
+    setObserverFeed(null);
+    if (!observe) return undefined;
+    let previous=null, lastFull=0, nextAllowed=0;
+    return startVisiblePolling(async signal=>{
+      if (Date.now()<nextAllowed) return;
+      try {
+        const full=Date.now()-lastFull>=300000 || !Number.isFinite(previous?.history_end);
+        const result=await request(`/observer/${asset}?study=client${full?'':'&since='+previous.history_end}`,{signal});
+        if(signal.aborted) return;
+        previous=mergeObserver(previous,result);
+        if(full||result.full_history)lastFull=Date.now();
+        setObserverFeed(previous);
+      } catch (_) {
+        if(!signal.aborted){nextAllowed=Date.now()+60000; if(previous)setObserverFeed({...previous,state:'stale',spot:null});}
+      }
+    },5000);
+  },[asset,observe,request]);
   const practice = { ...summary, ready: Boolean(account), busy, exitFee: 0, feesIncluded: false, feeLabel: 'Fees excluded from this practice model', error,
     positions: (summary.positions || []).map(p => ({ ...p, entryPrice: p.entryPrice, currentBid: p.currentBid })),
     attemptId: account?.attemptId,
@@ -160,7 +181,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   };
   return <section id="cashout-bot-room" role="tabpanel" aria-labelledby={`tab-bot-${asset}`} ref={root} className={`cashout-room-shell ${expanded ? 'cashout-room-expanded' : ''}`}>
     {error && <div className="cashout-room-notice" role="status">{error}<button onClick={() => setError('')} aria-label="Dismiss status">×</button></div>}
-    <BotWorkspace currentUser={currentUser} chatMode="community" asset={asset} snapshot={snapshot} account={account} practice={practice} chatMessages={messages} fullscreen={fullscreen || expanded}
+    <BotWorkspace currentUser={currentUser} chatMode="community" asset={asset} snapshot={snapshot} observerFeed={observe && observerFeed?.room===asset ? observerFeed : null} account={account} practice={practice} chatMessages={messages} fullscreen={fullscreen || expanded}
       onRequestFullscreen={toggleFullscreen}
       onBuyPractice={values => command('buy', values)}
       onClosePractice={positionId => command('close', { positionId })}
