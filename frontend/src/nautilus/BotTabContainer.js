@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BotWorkspace from './BotWorkspace';
 import { adaptNativeSnapshot, accountMarks, BOT_ASSETS } from './snapshotAdapter';
+import { mergeSnapshotResponse } from './snapshotTransport.mjs';
 import { calculateAccountSummary, practiceTradeHistory, quotePurchase } from './practiceEngine';
 import { preferNewerPracticeLedger, roomAssetsToPoll, startVisiblePolling } from './roomPolling.mjs';
 
@@ -19,6 +20,7 @@ export function loadNautilusChart() {
 
 export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [feeds, setFeeds] = useState({});
+  const feedTransport = useRef({ session: null, feeds: {} });
   const [clockTick, setClockTick] = useState(Date.now());
   const [ledger, setLedger] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -62,12 +64,27 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
+    const session = JSON.stringify([apiBase, currentUser.id, currentUser.active_session_id]);
+    if (feedTransport.current.session !== session) {
+      feedTransport.current = { session, feeds: {} };
+      setFeeds({});
+    }
+    const cache = feedTransport.current;
     return startVisiblePolling(async signal => {
       const results = await Promise.allSettled(polledAssets.map(async symbol => {
-        const result = await request(`/bots/${symbol}`, { signal });
-        return [symbol, result];
+        const previous = cache.feeds[symbol];
+        const base = typeof previous?.revision === 'string' ? '&base=' + encodeURIComponent(previous.revision) : '';
+        const result = await request(`/bots/${symbol}?transport=delta1${base}`, { signal });
+        let merged;
+        try { merged = mergeSnapshotResponse(previous, result); }
+        catch (error) {
+          if (signal.aborted) throw error;
+          merged = mergeSnapshotResponse(null, await request(`/bots/${symbol}?transport=delta1`, { signal }));
+        }
+        if (!signal.aborted && feedTransport.current === cache) cache.feeds[symbol] = merged;
+        return [symbol, merged];
       }));
-      if (signal.aborted) return;
+      if (signal.aborted || feedTransport.current !== cache) return;
       setFeeds(previous => {
         const next = { ...previous, ...Object.fromEntries(results.filter(r => r.status === 'fulfilled').map(r => r.value)) };
         for (let i = 0; i < results.length; i++) if (results[i].status === 'rejected') {
@@ -77,7 +94,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
         return next;
       });
     }, 3000);
-  }, [request, polledAssets]);
+  }, [request, polledAssets, apiBase, currentUser.id, currentUser.active_session_id]);
   useEffect(() => { refreshAccount().catch(e => setError(e.message)); }, [refreshAccount]);
   useEffect(() => {
     if (!hasPracticePositions) return undefined;
