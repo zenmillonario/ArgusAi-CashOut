@@ -352,6 +352,8 @@ async def lifespan(app: FastAPI):
     stock_push_task = asyncio.create_task(stock_alert_service.run())
     practice_settlement_task = asyncio.create_task(nautilus_settlement_service.run())
     background_tasks = [cleanup_task, stock_push_task, practice_settlement_task]
+    if observer_enabled():
+        background_tasks.append(asyncio.create_task(nautilus_observer.run()))
     if square_billing_service.settings.mode == "automatic":
         background_tasks.append(asyncio.create_task(square_billing_service.run()))
     else:
@@ -5073,11 +5075,14 @@ app.include_router(api_router, dependencies=[Depends(require_legacy_active_sessi
 # Five authenticated PAPER observation rooms and per-member practice accounts.
 try:
     from .nautilus_api import create_nautilus_router
+    from .nautilus_observer import NautilusObserver, enabled as observer_enabled
     from .kalshi_settlements import NautilusSettlementService
 except ImportError:
     from nautilus_api import create_nautilus_router
+    from nautilus_observer import NautilusObserver, enabled as observer_enabled
     from kalshi_settlements import NautilusSettlementService
 nautilus_settlement_service = NautilusSettlementService(db)
+nautilus_observer = NautilusObserver()
 
 async def broadcast_bot_session_started(notice):
     # Shared in-app event only. Existing access/session checks run before each
@@ -5085,7 +5090,8 @@ async def broadcast_bot_session_started(notice):
     await manager.broadcast(json.dumps({"type": "bot_session_started", "notice": notice}))
 
 app.include_router(create_nautilus_router(db, settlement_service=nautilus_settlement_service,
-                                         on_session_started=broadcast_bot_session_started))
+                                         on_session_started=broadcast_bot_session_started,
+                                         observer=nautilus_observer))
 
 # Configure logging
 logging.basicConfig(
