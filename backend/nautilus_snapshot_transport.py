@@ -34,6 +34,39 @@ def snapshot_delta(previous, current):
         patch["set"][key] = value
     return patch
 
+def storage_update(previous, current):
+    """Atomic Mongo update pipeline, preserving the canonical full document.
+
+    Reuses an unchanged array segment on the database server. Never trusts
+    arbitrary Mongo expressions from an incoming packet: incoming values
+    are literal data and only simple snapshot field names are eligible.
+    None requests the legacy full replacement.
+    """
+    import re
+    allowed = {"_id", "snapshot", "sourceAt", "receivedAt", "sessionRunId"}
+    if set(previous) - allowed or set(current) != allowed or previous.get("_id") != current.get("_id"):
+        return None
+    old, new = previous.get("snapshot"), current.get("snapshot")
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return None
+    if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) for k in set(old) | set(new)):
+        return None
+    patch = snapshot_delta(old, new)
+    fields = {key: {"$literal": current[key]} for key in ("sourceAt", "receivedAt", "sessionRunId")}
+    fields.update({"snapshot."+key: {"$literal": val} for key,val in patch["set"].items()})
+    for key, edit in patch["arrays"].items():
+        fields["snapshot."+key] = {"$concatArrays": [
+            {"$slice": ["$snapshot."+key, edit["drop"], edit["keep"]]},
+            {"$literal": edit["items"]}
+        ]}
+    pipeline = [{"$set": fields}]
+    if patch["remove"]:
+        pipeline.append({"$unset": ["snapshot."+key for key in patch["remove"]]})
+    # Full replacement is better for an unrelated session or large corrections.
+    if len(json.dumps(pipeline, separators=(",", ":"))) >= len(json.dumps(current, separators=(",", ":"))):
+        return None
+    return pipeline
+
 class SnapshotTransport:
     def __init__(self, max_bytes=MAX_HISTORY_BYTES):
         self.max_bytes = max_bytes
