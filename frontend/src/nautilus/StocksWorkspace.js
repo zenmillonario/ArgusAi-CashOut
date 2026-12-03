@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RoomChatDock } from './BotWorkspace';
+import StockLookingGlass from './StockLookingGlass';
 import StockAlertsPanel, { StockPushSettings } from './StockAlertsPanel';
 import './stocks.css';
 
@@ -88,7 +89,7 @@ function StockMarketChart({ symbol, interval }) {
   </div>;
 }
 
-export default function StocksWorkspace({ currentUser, onOpenCommunity, preview = false, messages = {}, onSendChat,
+export default function StocksWorkspace({ currentUser, apiBase, onOpenCommunity, preview = false, messages = {}, onSendChat,
   stockAlerts = [], stockAlertsStatus = 'loading', stockAlertsError = '', onRefreshStockAlerts,
   stockNotifications = {}, onToggleStockNotifications, initialStockSymbol = '', selectedStockAlertId = '' }) {
   const owner = currentUser?.id || 'private-preview';
@@ -96,6 +97,7 @@ export default function StocksWorkspace({ currentUser, onOpenCommunity, preview 
   const [symbol, setSymbol] = useState(() => { try { return normalizeStockSymbol(initialStockSymbol || readStored(`${storage}-symbol`, 'NASDAQ:AAPL')); } catch (_) { return 'NASDAQ:AAPL'; } });
   const [input, setInput] = useState(tickerOf(symbol));
   const [interval, setInterval] = useState('D');
+  const [showGlass, setShowGlass] = useState(false);
   const [watchlist, setWatchlist] = useState(() => {
     const list = readStored(`${storage}-watchlist`, INITIAL_WATCHLIST);
     return Array.isArray(list) ? [...new Set(list.filter(s => typeof s === 'string' && /^(?:[A-Z0-9_]{2,12}:)?[A-Z0-9][A-Z0-9._-]{0,14}$/.test(s)))].slice(0,10) : INITIAL_WATCHLIST;
@@ -161,7 +163,8 @@ export default function StocksWorkspace({ currentUser, onOpenCommunity, preview 
     <div className="sw-layout"><div className="sw-main">
       <div className="sw-search-panel"><form onSubmit={event => { event.preventDefault(); loadSymbol(input); }}><label htmlFor="stock-ticker">Stock ticker</label><div className="sw-search"><StockIcon type="search" /><input id="stock-ticker" value={input} onChange={event => setInput(event.target.value)} placeholder="AAPL or NYSE:IBM" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={28} /><button type="submit">Load stock <span aria-hidden="true">→</span></button></div></form><div className="sw-quick"><span>Quick open</span>{['AAPL','NVDA','MSFT','TSLA'].map(s => <button key={s} type="button" className={ticker === s ? 'is-active' : ''} onClick={() => loadSymbol(s)}>{s}</button>)}</div>{error && <p className="sw-error" role="alert">{error}</p>}</div>
       <section className="sw-chart-panel" aria-label={`${ticker} stock chart`}><div className="sw-chart-heading"><div><span className="sw-stock-symbol">{ticker}</span><span className="sw-stock-name">{stockName(symbol)}</span><small>{symbol.includes(':') ? symbol.split(':')[0] : 'Provider symbol search'}</small></div><div className="sw-chart-actions"><div role="group" aria-label="Stock chart candle interval">{[['15','15m'],['60','1h'],['D','1D']].map(([value,label]) => <button type="button" key={value} aria-pressed={interval === value} className={interval === value ? 'is-active' : ''} onClick={() => setInterval(value)}>{label}</button>)}</div><button type="button" aria-label={starred ? `Remove ${ticker} from watchlist` : `Save ${ticker} to watchlist`} aria-pressed={starred} onClick={toggleWatch} className={starred ? 'is-starred' : ''}><StockIcon type="star" size={18} /></button></div></div>
-        <StockMarketChart symbol={symbol} interval={interval} />
+        <div className="observer-controls" style={{padding:'8px 12px'}} role="group" aria-label="Stock chart mode"><button type="button" aria-pressed={!showGlass} onClick={()=>setShowGlass(false)}>TradingView</button><button type="button" aria-pressed={showGlass} onClick={()=>setShowGlass(true)}>Looking Glass</button></div>
+        {showGlass ? <StockLookingGlass key={symbol} symbol={symbol} apiBase={apiBase} currentUser={currentUser}/> : <StockMarketChart symbol={symbol} interval={interval} />}
         <div className="sw-attribution"><span>Market data may be delayed. Availability varies by exchange.</span><a href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}`} target="_blank" rel="noopener noreferrer">{ticker} chart by TradingView <span aria-hidden="true">↗</span></a></div>
       </section>
       <RoomChatDock key={symbol} asset={ticker} messages={messages[symbol] || []} chatMode={preview ? 'preview' : 'community'} chatStatus={preview ? 'Stock discussion · this browser' : 'Join the community discussion'} currentUser={currentUser} onSendChat={preview && onSendChat ? text => onSendChat(symbol, text) : undefined} onOpenRoom={!preview ? onOpenCommunity : undefined} />
@@ -170,7 +173,7 @@ export default function StocksWorkspace({ currentUser, onOpenCommunity, preview 
       <StockPushSettings state={stockNotifications} onToggle={onToggleStockNotifications} preview={preview} />
       <section className="sw-panel"><div className="sw-panel-heading"><h3><StockIcon type="star" size={15} />Your watchlist</h3><span>{watchlist.length}/10</span></div><p className="sw-small-note">Saved on this browser</p><div className="sw-watchlist">{watchlist.length ? watchlist.map(s => <div className={s === symbol ? 'is-active' : ''} key={s}><button type="button" onClick={() => loadSymbol(s)}><strong>{tickerOf(s)}</strong><span>{stockName(s)}</span></button><button type="button" aria-label={`Remove ${tickerOf(s)} from watchlist`} onClick={() => setWatchlist(previous => previous.filter(item => item !== s))}>×</button></div>) : <p>Use the star above the chart to save a ticker.</p>}</div></section>
       <section className="sw-panel sw-study"><div className="sw-panel-heading"><h3><StockIcon type="book" size={16} />Study notes</h3><span>{ticker}</span></div><p>What do you see? Write your idea before the next move.</p><label htmlFor="stock-study-note">Your observation</label><textarea id="stock-study-note" value={note} onChange={event => { setNote(event.target.value); setNotice(''); }} placeholder="Trend, key level, and what would change my view…" maxLength={2000} /><div className="sw-note-controls"><small>{note.length}/2000</small><button type="button" onClick={() => setNotice(saveStored(`${storage}-note-${symbol}`, note) ? `${ticker} observation saved on this browser.` : 'Browser storage is unavailable. Copy your note before leaving.')}>Save note</button></div><div className="sw-notice" role="status">{notice}</div></section>
-      <section className="sw-next"><span className="sw-next-orbit"><StockIcon size={23} /></span><span className="sw-kicker">NEXT CHAPTER</span><h3>Nautilus for stocks.</h3><p>A dedicated stock Nautilus is planned for this space. For now, explore price history, build a watchlist, and keep your observations.</p><span className="sw-coming">Stock bot guides are not active yet</span></section>
+      <section className="sw-next"><span className="sw-next-orbit"><StockIcon size={23} /></span><span className="sw-kicker">NEXT CHAPTER</span><h3>Nautilus for stocks.</h3><p>Choose the Looking Glass research view to compare historical candle and EMA shapes when licensed stock history is available. The TradingView chart remains independent.</p><span className="sw-coming">Stock bot guides are not active yet</span></section>
     </aside></div>
   </section>;
 }
