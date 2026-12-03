@@ -1,3 +1,4 @@
+import ObserverChart from './ObserverChart';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { deriveContractClock } from './contractClock.mjs';
 import { readRoomLayout, saveRoomLayout, currentPaperEntrySignal, shouldRevealNewEntry } from './roomLayout.mjs';
@@ -560,7 +561,7 @@ function BotChat({ asset, messages = [], onSendChat, chatMode = 'community', cha
  * Practice values are a dollar-based view model; account persistence and execution belong to the caller.
  */
 export default function BotWorkspace({
-  asset = 'BTC', snapshot = {}, practice = {}, account, chatMessages = [], chatMode = 'community', chatStatus,
+  asset = 'BTC', snapshot = {}, observerFeed = null, practice = {}, account, chatMessages = [], chatMode = 'community', chatStatus,
   currentUser, onSendChat, onBuyPractice, onClosePractice, onResetPractice, onRequestFullscreen,
   onInspectTrade, fullscreen = false,
 }) {
@@ -568,6 +569,7 @@ export default function BotWorkspace({
   const workspaceRef = useRef(null);
   const chartRef = useRef(null);
   const [span, setSpan] = useState(3);
+  const [showBotChart,setShowBotChart] = useState(false);
   const [television, setTelevision] = useState(false);
   const compact = typeof window !== 'undefined' && window.innerWidth < 900;
   const roomId = `${currentUser?.id || 'guest'}:${asset}:${compact ? 'compact' : 'wide'}`;
@@ -622,7 +624,7 @@ export default function BotWorkspace({
     }
   }, [layoutState, roomId]);
   useEffect(() => {
-    setSelectedTrade(null); setPracticeSelection(null); setLookingGlassInfo([]);
+    setSelectedTrade(null); setPracticeSelection(null); setLookingGlassInfo([]); setShowBotChart(false);
     setEntryNotice(null);
     entryTracker.current = { asset, initialized: false, key: undefined };
     chartRef.current?.toLive();
@@ -662,6 +664,7 @@ export default function BotWorkspace({
     } else setFocusMode(true);
   };
   const inspectTrade = trade => {
+    setShowBotChart(true);
     setSelectedTrade(trade);
     updateLayout(old => ({ dock: { ...old.dock, learn: true } }));
     if (trade.native || trade.nativeTrade || valid(trade.entry_ts)) chartRef.current?.inspect(trade.native || trade.nativeTrade || trade);
@@ -721,7 +724,10 @@ export default function BotWorkspace({
           </div>
         </div>
         <div className="nw-chart-controls"><div className="nw-chart-legend"><span><i className="nw-legend-ema9" />NAEVYR <b>9</b></span><span><i className="nw-legend-ema30" />THAERYON <b>30</b></span>{!hourlyBTC && <span className="nw-route-legend"><i className="nw-legend-route" />Looking Glass</span>}</div><div className="nw-range-controls" role="group" aria-label="Chart history range">{[1, 2, 3].map(count => <button type="button" key={count} onClick={() => setSpan(count)} className={span === count ? 'is-active' : ''} aria-pressed={span === count} title={`${count} contract${count > 1 ? 's' : ''} · ${count * (hourlyBTC ? 60 : 15)} minutes`}>{count}<span>{count === 1 ? ' contract' : ' contracts'}</span></button>)}</div></div>
-        <NautilusCanvas native={native} span={span} television={television} asset={asset} mode={mode} onSelectTrade={inspectTrade} onLookingGlassInfo={setLookingGlassInfo} chartRef={chartRef} />
+        {observerFeed?.candles?.length>0 && <div className="observer-controls" style={{padding:'6px 10px'}}><span>Bot inactive · read-only market observation</span><button type="button" onClick={()=>setShowBotChart(v=>!v)}>{showBotChart?'Live observer':'Recorded PAPER chart'}</button></div>}
+        {observerFeed?.candles?.length>0 && !showBotChart
+          ? <ObserverChart key={asset} feed={observerFeed} title={info.name} />
+          : <NautilusCanvas native={native} span={span} television={television} asset={asset} mode={mode} onSelectTrade={inspectTrade} onLookingGlassInfo={setLookingGlassInfo} chartRef={chartRef} />}
         <div className="nw-chart-footer">
           {!hourlyBTC && <details key={asset} className="nw-looking-glass-details"><summary><Icon name="pulse" size={14} /><span>Looking Glass info</span><Icon name="chevron" size={13} /></summary><div className="nw-looking-glass-body"><p>Looking Glass compares historical observations with conditional scenario paths. Each path depends on its source data and can change as new observations arrive.</p>{Array.isArray(lookingGlassInfo) && lookingGlassInfo.length > 0 ? <ul>{lookingGlassInfo.filter(line => typeof line === 'string').map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>Source notes will appear when a chart snapshot is available.</p>}</div></details>}
           <div className="nw-chart-footer-tools"><span className="nw-chart-footer-status"><span className="nw-status-dot" />{snapshot.status || (mode === 'offline' ? 'Waiting for source data' : 'PAPER observation')}</span><button type="button" onClick={() => { chartRef.current?.fitPriceScale(); }} title="Fit the chart to observed prices">Fit chart</button><button type="button" onClick={() => { chartRef.current?.toLive(); setSelectedTrade(null); }} title="Follow the newest source snapshot"><Icon name="target" size={12} />Follow</button></div>
