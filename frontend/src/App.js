@@ -2177,7 +2177,7 @@ function App() {
         {activeTab === 'members' && <MembersDirectory key={`${currentUser.id}:${currentUser.active_session_id}`} members={communityMembers} onlineUsers={onlineUsers} currentUser={currentUser} onViewProfile={id => id === currentUser.id ? setActiveTab('profile') : handleViewProfile(id)} />}
 
         {activeTab.startsWith('bot-') && <BotTabContainer key={`${currentUser.id}:${currentUser.active_session_id}`} asset={activeTab.slice(4)} currentUser={currentUser} apiBase={API} />}
-        {activeTab === 'stocks' && <StocksWorkspace key={`${currentUser.id}:${currentUser.active_session_id}`} currentUser={currentUser} onOpenCommunity={() => setActiveTab('chat')} {...stocks} />}
+        {activeTab === 'stocks' && <StocksWorkspace key={`${currentUser.id}:${currentUser.active_session_id}`} currentUser={currentUser} apiBase={API} onOpenCommunity={() => setActiveTab('chat')} {...stocks} />}
 
         {/* Chat Tab */}
         {activeTab === 'chat' && (
