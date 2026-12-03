@@ -89,6 +89,7 @@ class NautilusObserver:
         self.bars={p:{} for p in PRODUCTS}
         self.spot={}
         self.derived={}
+        self.glass={}
         self.revision={p:0 for p in PRODUCTS}
         self.ws_connected=False
         self.running=False
@@ -108,6 +109,8 @@ class NautilusObserver:
         shown=[i for i,b in enumerate(bars) if b["time"]>=int(now//60)*60-HISTORY_MINUTES*60]
         k=shown[0] if shown else len(bars)
         self.derived[product]=(bars[k:],emas[k:])
+        if bars:
+            self.glass[product]=historical_glass(bars,emas,bars[-1]["time"]+60,bars[-1]["close"])
         self.revision[product]+=1
 
     def update_spot(self, message, received):
@@ -135,14 +138,13 @@ class NautilusObserver:
         spot=self.spot.get(product)
         current=bool(self.ws_connected and spot and 0<=now-spot["observed_at"]<=20)
         # Do not pretend a completed candle, sample, or stale quote is a live trade.
-        anchor=spot["price"] if current else None
         state="live" if current else "stale" if candles else "unavailable"
         last=candles[-1]["time"] if candles else None
         glass={"state":"unavailable","paths":[],"execution_authority":False}
         if current and last is not None and 0<=now-(last+60)<=150:
             # Use the most recent completed-candle boundary as the comparison
             # issue time. Only earlier completed bars are permitted.
-            glass=historical_glass(candles,emas,last+60,candles[-1]["close"])
+            glass=self.glass.get(product,glass)
         # Cursor is last completed minute; changed/reconciled recent candles are
         # repeated. No client cursor may cause unbounded historical responses.
         start=max(0,int(since)-120) if isinstance(since,int) else None
@@ -162,11 +164,12 @@ class NautilusObserver:
             return await resp.json()
 
     async def candle_loop(self, session):
-        first=True
         while True:
             now=int(time.time()//60)*60
-            start=now-(HISTORY_MINUTES+WARMUP_MINUTES)*60 if first else now-180
+            earliest=now-(HISTORY_MINUTES+WARMUP_MINUTES)*60
             for product in PRODUCTS:
+                last=max(self.bars[product],default=None)
+                start=earliest if last is None else max(earliest,min(now-180,last-120))
                 try:
                     rows=[]
                     for a in range(start,now,240*60):
@@ -176,7 +179,6 @@ class NautilusObserver:
                 except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, TypeError):
                     # Keep genuine history, and let timestamps expose staleness.
                     pass
-            first=False
             await asyncio.sleep(max(2,60-time.time()%60+3))
 
     async def spot_loop(self, session):
