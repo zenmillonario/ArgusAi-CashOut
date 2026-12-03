@@ -22,6 +22,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 try:
     from .nautilus_snapshot_transport import SnapshotTransport, storage_update
+    from .nautilus_stock_study import StockStudy, StockUnavailable
     from .membership import active_membership, MEMBERSHIP_REQUIRED
     from .kalshi_settlements import NautilusSettlementService
     from .nautilus_session_notices import NautilusSessionNotices, canonical_run_id
@@ -31,6 +32,7 @@ try:
     )
 except ImportError:  # Existing deployment imports server.py as a top-level module.
     from nautilus_snapshot_transport import SnapshotTransport, storage_update
+    from nautilus_stock_study import StockStudy, StockUnavailable
     from membership import active_membership, MEMBERSHIP_REQUIRED
     from kalshi_settlements import NautilusSettlementService
     from nautilus_session_notices import NautilusSessionNotices, canonical_run_id
@@ -556,6 +558,7 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None,
     settlements = settlement_service or NautilusSettlementService(db)
     session_notices = NautilusSessionNotices(db)
     transport = SnapshotTransport()
+    stock_study = StockStudy()
 
     async def announce_accepted_run(document):
         try:
@@ -578,6 +581,17 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None,
     async def get_announcements(request: Request, limit: int = Query(20, ge=1, le=50)):
         await _member(request, db)
         return {"announcements": await session_notices.recent(limit)}
+
+    @router.get("/stock-study")
+    async def get_stock_study(request: Request, symbol: str = Query(..., min_length=1, max_length=28),
+                              interval: str = "1min"):
+        await _member(request, db)
+        try:
+            return await stock_study.get(symbol, interval)
+        except ValueError as exc:
+            _error(400, str(exc))
+        except StockUnavailable as exc:
+            _error(503, str(exc))
 
     @router.get("/observer/{asset}")
     async def get_observer(asset: str, request: Request, since: int | None = Query(None, ge=0), study: str = "server"):
