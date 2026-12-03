@@ -18,6 +18,7 @@ AUTH_PRIVATE_FIELDS = frozenset({
     "session_created_at", "new_session_id", "reset_token", "reset_token_hash", "reset_expires", "reset_context_hash",
     "billing_entitlement", "billing_token", "credential_fingerprint",
     "manual_access_granted", "manual_access_granted_at", "manual_access_granted_by",
+    "guest_access_granted_by", "guest_access_revoked_by",
     "practice_event_token_hash", "practice_event_token_expires", "practice_event_token_campaign",
     "practice_event_token_email", "practice_event_token_credential", "practice_event_grant",
     "practice_event_trial", "practice_event_verified_email", "practice_event_verified_at",
@@ -825,6 +826,9 @@ class User(BaseModel):
     trial_start_date: Optional[datetime] = None
     trial_end_date: Optional[datetime] = None
     trial_upgrade_email_sent: Optional[bool] = False
+    guest_access_until: Optional[datetime] = None
+    guest_access_granted_at: Optional[datetime] = None
+    guest_access_revoked_at: Optional[datetime] = None
     
     # NEW: Profile Customization
     profile_banner: Optional[str] = None  # URL or base64
@@ -2510,6 +2514,28 @@ async def get_pending_users():
     all_users.sort(key=lambda x: utc_datetime(x.get("created_at")) or datetime.min, reverse=True)
     
     return [User(**user) for user in all_users]
+
+@api_router.post("/admin/users/{user_id}/guest-access")
+async def admin_guest_access(request: Request, user_id: str, body: Dict[str, Any]):
+    """Grant/renew/revoke only this registered member's bounded guest access."""
+    admin = await require_authenticated_admin(request)
+    try:
+        from .guest_access import plan_guest_access, GuestAccessError
+    except ImportError:
+        from guest_access import plan_guest_access, GuestAccessError
+    user = await db.users.find_one({"id": user_id})
+    if not user:
+        raise HTTPException(404, detail="Member not found.")
+    try:
+        guard, changes, receipt = plan_guest_access(user, body, admin["id"], datetime.utcnow())
+    except GuestAccessError as exc:
+        raise HTTPException(exc.status, detail=str(exc)) from None
+    result = await db.users.update_one(guard, {"$set": changes})
+    if result.matched_count != 1:
+        raise HTTPException(409, detail="Member access or session changed. Refresh and review again.")
+    if receipt["state"] == "revoked":
+        await manager.send_session_invalidation(user_id, user.get("active_session_id"))
+    return {"user_id": user_id, **receipt}
 
 @api_router.post("/users/approve")
 async def approve_user(request: Request, approval: UserApproval, background_tasks: BackgroundTasks):
