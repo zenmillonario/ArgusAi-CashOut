@@ -31,6 +31,7 @@ import { appSection, unreadCount, reactionType, reactionSummary, persistReaction
 import BillingPanel, { AdminBillingPanel } from './billing/BillingPanel';
 import AdminTrafficPanel from './admin/AdminTrafficPanel';
 import GuestAccessPanel from './admin/GuestAccessPanel';
+import { guestDate } from './admin/guestAccessModel.mjs';
 import { MEMBERSHIP_PLANS, membershipPlan, moneyFromCents, signupPlanIntent, billingReturnIntent, normalizeBillingProof,
   readBillingProof, saveBillingProof, clearBillingProof, memberBillingCredential, responseBelongsToSession } from './billing/billingModel.mjs';
 import usePracticeEvent from './practiceEvent/usePracticeEvent';
@@ -3043,7 +3044,7 @@ function App() {
                   <div className="space-y-3 max-h-96 overflow-y-auto">
                     {pendingUsers.map((user) => {
                       const accessLabel = ({ pending: 'Pending account', trial: 'Temporary access', trial_expired: 'Temporary access ended', approved: 'Approved account', rejected: 'Rejected account' })[user.status] || 'Account review';
-                      const accessEnd = ['trial', 'trial_expired'].includes(user.status) && user.trial_end_date ? new Date(user.trial_end_date) : null;
+                      const accessEnd = ['trial', 'trial_expired'].includes(user.status) ? guestDate(user.trial_end_date) : null;
                       const accessEndLabel = accessEnd && Number.isFinite(accessEnd.valueOf())
                         ? accessEnd.toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' Eastern'
                         : '';
