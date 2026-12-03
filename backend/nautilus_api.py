@@ -580,11 +580,11 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None,
         return {"announcements": await session_notices.recent(limit)}
 
     @router.get("/observer/{asset}")
-    async def get_observer(asset: str, request: Request, since: int | None = Query(None, ge=0)):
+    async def get_observer(asset: str, request: Request, since: int | None = Query(None, ge=0), study: str = "server"):
         await _member(request, db)
         if observer is None or os.environ.get("NAUTILUS_OBSERVER_ENABLED", "0") != "1":
             _error(503, "Market observer is not enabled.")
-        result = observer.view(_asset(asset), time.time(), since)
+        result = observer.view(_asset(asset), time.time(), since, include_glass=study != "client")
         if result is None:
             _error(404, "Observer asset is not supported.")
         return result
