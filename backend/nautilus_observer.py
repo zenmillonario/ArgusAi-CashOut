@@ -130,7 +130,7 @@ class NautilusObserver:
         self.spot[p]={"price":price,"observed_at":ts,"received_at":received}
         self.revision[p]+=1
 
-    def view(self, room, now, since=None):
+    def view(self, room, now, since=None, include_glass=True):
         product=ROOM_PRODUCTS.get(room)
         if product is None:
             return None
@@ -141,19 +141,19 @@ class NautilusObserver:
         state="live" if current else "stale" if candles else "unavailable"
         last=candles[-1]["time"] if candles else None
         glass={"state":"unavailable","paths":[],"execution_authority":False}
-        if current and last is not None and 0<=now-(last+60)<=150:
+        if include_glass and current and last is not None and 0<=now-(last+60)<=150:
             # Use the most recent completed-candle boundary as the comparison
             # issue time. Only earlier completed bars are permitted.
             glass=self.glass.get(product,glass)
         # Cursor is last completed minute; changed/reconciled recent candles are
         # repeated. No client cursor may cause unbounded historical responses.
-        start=max(0,int(since)-120) if isinstance(since,int) else None
+        start=max(0,int(since)-120) if isinstance(since,int) and last is not None and since<=last else None
         selected=candles if start is None else [b for b in candles if b["time"]>=start]
         es=emas if start is None else [b for b in emas if b["time"]>=start]
         return {"mode":"OBSERVATION_ONLY","readonly":True,"execution_authority":False,
                 "practice_available":False,"product":product,"room":room,"state":state,
                 "source":"COINBASE_EXCHANGE","server_now":now,"revision":self.revision[product],
-                "history_end":last,"spot":spot if current else None,
+                "history_end":last,"full_history":start is None,"spot":spot if current else None,
                 "candles":selected,"emas":es,"looking_glass":glass,
                 "contract":None,"yes":None,"no":None}
 
