@@ -30,6 +30,7 @@ import AppNavigation, { TradingTools, CommunityNavigation, MembersDirectory } fr
 import { appSection, unreadCount, reactionType, reactionSummary, persistReaction, winDraft } from './social/socialModel.mjs';
 import BillingPanel, { AdminBillingPanel } from './billing/BillingPanel';
 import AdminTrafficPanel from './admin/AdminTrafficPanel';
+import GuestAccessPanel from './admin/GuestAccessPanel';
 import { MEMBERSHIP_PLANS, membershipPlan, moneyFromCents, signupPlanIntent, billingReturnIntent, normalizeBillingProof,
   readBillingProof, saveBillingProof, clearBillingProof, memberBillingCredential, responseBelongsToSession } from './billing/billingModel.mjs';
 import usePracticeEvent from './practiceEvent/usePracticeEvent';
@@ -3092,6 +3093,7 @@ function App() {
                             </button>
                           </div>
                         </div>
+                        <GuestAccessPanel key={`${currentUser.id}:${currentUser.active_session_id}:${user.id}`} member={user} currentUser={currentUser} apiBase={API} isDarkTheme={isDarkTheme} onChanged={() => { loadPendingUsers(); loadAllUsers(); }} />
                       </div>
                     ); })}
                     {pendingUsers.length === 0 && (
