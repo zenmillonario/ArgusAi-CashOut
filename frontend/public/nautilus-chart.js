@@ -29,6 +29,8 @@ class NautilusChart {
     try { this.showLookingGlass=localStorage.getItem('nautilus.lookingGlass')!=='off'; } catch(e){}
     this.resizeObserver=new ResizeObserver(()=>this.requestDraw());
     this.resizeObserver.observe(canvas.parentElement);
+    // Horizontal chart gestures are ours; vertical page scrolling stays native.
+    canvas.style?.setProperty?.('touch-action','pan-y','important');
     this.listen(canvas,'wheel',e=>this.wheel(e),{passive:false});
     this.listen(canvas,'pointerdown',e=>this.down(e));
     this.listen(canvas,'pointermove',e=>this.move(e));
@@ -39,7 +41,7 @@ class NautilusChart {
       if(axis==='dock')this.fitDockScale();else if(axis==='history')this.manualY=null;
       else this.toLive();this.requestDraw();});
     this.listen(canvas,'keydown',e=>{
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();this.freezeViewport();this.end+=(e.key==='ArrowLeft'?-1:1)*this.viewSpan()/8;this.requestDraw();}
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();this.panHistory((e.key==='ArrowLeft'?-1:1)*this.viewSpan()/8);}
       if(e.key==='Home'){e.preventDefault();this.toLive();}
       if(e.key==='+'||e.key==='='){this.setSpan(this.span/1.2);}
       if(e.key==='-'){this.setSpan(this.span*1.2);}
@@ -72,6 +74,11 @@ class NautilusChart {
       this.inspectionForecastRange=this.detached(this.manualDockY||this.forecastRange(this.inspectionForecast));}
     this.viewportSpan=this.viewSpan();this.follow=false;
   }
+  historyClamp(end){const bars=this.data?.candles||[],last=this.historyEnd();
+    if(!bars.length||!Number.isFinite(end)||!Number.isFinite(bars[0].time))return end;
+    return Math.max(Math.min(last,bars[0].time+this.viewSpan()),Math.min(last,end));}
+  panHistory(seconds){if(!Number.isFinite(seconds)||!Number.isFinite(this.end)||!this.data?.candles?.length)return;
+    this.freezeViewport();this.end=this.historyClamp(this.end+seconds);this.requestDraw();}
   setSpan(seconds,{persist=true}={}){this.span=Math.max(300,Math.min(64800,seconds));this.viewportSpan=this.span;if(persist)this.saveSpan();if(this.follow)this.syncLiveViewport();this.requestDraw();}
   historyEnd(){
     const candles=this.data?.candles||[],last=candles.at(-1);
@@ -919,9 +926,7 @@ class NautilusChart {
   }
   localPoint(e){const r=this.canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
   down(e){
-     // Touch gestures scroll the page rather than freezing and dragging history.
-     // Mouse inspection, wheel zoom and range controls remain available.
-     if(e.pointerType==='touch')return;
+     if(!Number.isFinite(this.end)||!(this.historyW>0))return;
      const point=this.localPoint(e);
     if(point.x>=this.dockLeft&&point.x<=this.plotRight&&Math.abs(point.y-this.divider)>=7){this.canvas.focus();return;}
     if(e.pointerType==='touch'){
@@ -933,41 +938,53 @@ class NautilusChart {
       }
       if(this.touches.size>2)return;
     }
-    if(e.button!==0)return;const p=point;this.canvas.focus();this.canvas.setPointerCapture(e.pointerId);
+    if(e.pointerType!=='touch'&&e.button!==0)return;const p=point;
+    if(e.pointerType!=='touch')this.canvas.focus({preventScroll:true});
+    this.canvas.setPointerCapture(e.pointerId);
     const axis=this.priceAxisAt(p.x);let mode=axis?'scale':'pan';
     if(Math.abs(p.y-this.divider)<7)mode='divider';
     const range=this.range;
-    this.drag={...p,end:this.end,span:this.viewSpan(),mode,moved:false,range:range?{...range}:null};}
-  move(e){if(e.pointerType==='touch')return;const p=this.localPoint(e);this.pointer=p;
+    if(e.pointerType==='touch')mode='pan';
+    this.drag={...p,end:this.end,span:this.viewSpan(),mode,moved:false,touchPan:false,range:range?{...range}:null};}
+  move(e){if(e.pointerType==='touch'&&!this.touches.has(e.pointerId))return;const p=this.localPoint(e);this.pointer=p;
     if(e.pointerType==='touch'&&this.touches.has(e.pointerId)){
       this.touches.set(e.pointerId,p);
       if(this.pinch&&this.touches.size>=2){const [a,b]=[...this.touches.values()],mid=(a.x+b.x)/2;
         this.span=Math.max(300,Math.min(64800,this.pinch.span*this.pinch.distance/Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))));
         this.viewportSpan=this.span;
-        this.end=this.pinch.anchor+(1-(mid-this.left)/this.historyW)*this.span;
+        this.end=this.historyClamp(this.pinch.anchor+(1-(mid-this.left)/this.historyW)*this.span);
         this.manualY=null;this.saveSpan();this.requestDraw();return;
       }
     }
-    if(this.drag){const d=this.drag;d.moved=d.moved||Math.abs(p.x-d.x)+Math.abs(p.y-d.y)>4;
+    if(this.drag){const d=this.drag,dx=p.x-d.x,dy=p.y-d.y;
+      if(e.pointerType==='touch'&&!d.touchPan){
+        if(Math.abs(dx)<6||Math.abs(dx)<=Math.abs(dy)){if(Math.abs(dy)>6)d.moved=true;return;}
+        d.touchPan=true;
+      }
+      d.moved=d.moved||Math.abs(dx)+Math.abs(dy)>4;
       if(d.mode==='scale'&&d.range){const mid=(d.range.high+d.range.low)/2,half=(d.range.high-d.range.low)/2*Math.exp((p.y-d.y)/110);this.manualY={low:Math.max(1e-10,mid-half),high:mid+half};}
       else if(d.mode==='divider'){this.ratio=Math.max(.5,Math.min(.87,p.y/Math.max(200,this.h)));}
-      else{if(this.follow)this.freezeViewport();this.viewportSpan=d.span;this.end=d.end-(p.x-d.x)*d.span/this.historyW;}
+      else if(d.moved){if(this.follow)this.freezeViewport();this.viewportSpan=d.span;this.end=this.historyClamp(d.end-(p.x-d.x)*d.span/this.historyW);}
       this.tooltip.classList.add('hidden');
     }
     this.canvas.style.cursor=this.drag?'grabbing':this.priceAxisAt(p.x)?'ns-resize':Math.abs(p.y-this.divider)<7?'row-resize':'crosshair';this.requestDraw();
   }
   up(e){
-     if(e.pointerType==='touch')return;
+     if(e.pointerType==='touch'&&!this.touches.has(e.pointerId))return;
      if(e.pointerType==='touch'&&this.pinch){this.touches.delete(e.pointerId);if(!this.touches.size)this.pinch=null;this.drag=null;try{this.canvas.releasePointerCapture(e.pointerId);}catch(_){}this.requestDraw();return;}
     this.touches.delete(e.pointerId);
     if(this.drag&&!this.drag.moved&&this.drag.mode==='pan'){const near=this.tradeMarkerAt(this.localPoint(e),20);if(near)this.onSelect?.(near.trade);}
     this.drag=null;try{this.canvas.releasePointerCapture(e.pointerId);}catch(e){}this.requestDraw();}
   cancelPointer(e){this.touches.delete(e.pointerId);if(!this.touches.size)this.pinch=null;this.drag=null;this.pointer=null;this.tooltip.classList.add('hidden');this.requestDraw();}
   wheel(e){
-     // Touch laptops / tablets must never trap the user's page scroll.
-     if(typeof window!=='undefined' && typeof window.matchMedia==='function'
-       && window.matchMedia('(pointer: coarse)').matches)return;
-     e.preventDefault();const p=this.localPoint(e),axis=this.priceAxisAt(p.x);
+     const p=this.localPoint(e),axis=this.priceAxisAt(p.x);
+     if(!Number.isFinite(this.end)||!(this.historyW>0))return;
+     const dx=e.shiftKey?(e.deltaX||e.deltaY||0):(e.deltaX||0);
+     if((e.shiftKey||Math.abs(dx)>Math.abs(e.deltaY||0))&&dx&&p.x<this.historyPlotRight){
+       e.preventDefault();const unit=e.deltaMode===1?16:e.deltaMode===2?this.historyW:1;
+       this.panHistory(dx*unit*this.viewSpan()/this.historyW);return;}
+     if(typeof window!=='undefined'&&window.matchMedia?.('(pointer: coarse)').matches&&!e.ctrlKey&&!axis)return;
+     e.preventDefault();
     if(axis){const r=this.manualY||this.range;
       if(r){const mid=(r.low+r.high)/2,half=(r.high-r.low)/2*Math.exp(e.deltaY*.002),next={low:Math.max(1e-10,mid-half),high:mid+half};
         this.manualY=next;}}
