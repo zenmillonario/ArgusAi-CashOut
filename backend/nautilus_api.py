@@ -21,7 +21,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Query, Request
 
 try:
-    from .nautilus_snapshot_transport import SnapshotTransport
+    from .nautilus_snapshot_transport import SnapshotTransport, storage_update
     from .membership import active_membership, MEMBERSHIP_REQUIRED
     from .kalshi_settlements import NautilusSettlementService
     from .nautilus_session_notices import NautilusSessionNotices, canonical_run_id
@@ -30,7 +30,7 @@ try:
         reset_account, to_money_units,
     )
 except ImportError:  # Existing deployment imports server.py as a top-level module.
-    from nautilus_snapshot_transport import SnapshotTransport
+    from nautilus_snapshot_transport import SnapshotTransport, storage_update
     from membership import active_membership, MEMBERSHIP_REQUIRED
     from kalshi_settlements import NautilusSettlementService
     from nautilus_session_notices import NautilusSessionNotices, canonical_run_id
@@ -632,7 +632,14 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None,
         document = {"_id": asset, "snapshot": packet, "sourceAt": source_at,
                     "receivedAt": now, "sessionRunId": session_run_id}
         if existing:
-            result = await db.nautilus_snapshots.replace_one({"_id": asset, "sourceAt": existing["sourceAt"]}, document)
+            match = {"_id": asset, "sourceAt": existing["sourceAt"]}
+            pipeline = None
+            if os.environ.get("NAUTILUS_INCREMENTAL_STORAGE", "0") == "1":
+                pipeline = storage_update(existing, document)
+            if pipeline is None:
+                result = await db.nautilus_snapshots.replace_one(match, document)
+            else:
+                result = await db.nautilus_snapshots.update_one(match, pipeline)
             if result.matched_count != 1:
                 _error(409, "A newer source snapshot arrived. Publish the next native packet.")
         else:
