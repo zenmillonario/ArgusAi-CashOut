@@ -274,6 +274,39 @@ The CashOutAI Team
 </html>"""
         return await self.send_email(user_email, subject, plain_body, html_body)
 
+    async def send_guest_signup_welcome(self, user_email: str, user_name: str,
+                                        trial_end_date: datetime) -> bool:
+        """Welcome a new guest without implying any payment or approval."""
+        end = self._existing_trial_end_label(trial_end_date)
+        subject = "Welcome to CashOutAI — your 3 days of free access"
+        plain_body = f"""Hi {user_name},
+
+Your CashOutAI account is ready. Enjoy three days of free access through {end}.
+No payment or card is required to register, and nothing is charged automatically.
+
+Sign in at {self.APP_URL} and explore the bot rooms, practice tools, stocks and community.
+If you decide to continue, open Membership to review our one-time purchase options.
+Paid membership is activated after the team reviews your Square payment.
+
+Your account and practice history remain saved after guest access ends.
+Use the same account; you do not need to register again.
+
+The CashOutAI Team
+"""
+        html_body = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Welcome to CashOutAI</title></head>
+<body style="font-family:Arial,sans-serif;line-height:1.6;color:#172033">
+<h1>Welcome to CashOutAI</h1>
+<p>Hi {escape(str(user_name), quote=True)},</p>
+<p>Your account is ready. Enjoy three days of free access through <strong>{escape(end, quote=True)}</strong>.</p>
+<p>No payment or card is required to register. Nothing is charged automatically.</p>
+<p><a href="{self.APP_URL}">Open CashOutAI</a> to explore the bot rooms, practice tools, stocks and community.</p>
+<p>If you decide to continue, open Membership to choose a one-time purchase. Paid access begins after the team reviews your Square payment.</p>
+<p>Your account and practice history remain saved after guest access ends. Use the same account; no new registration is needed.</p>
+<p>The CashOutAI Team</p>
+</body></html>"""
+        return await self.send_email(user_email, subject, plain_body, html_body)
+
     async def send_trial_welcome_email(
         self,
         user_email: str,
