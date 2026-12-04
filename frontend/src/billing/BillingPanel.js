@@ -107,11 +107,13 @@ export default function BillingPanel({ apiBase, credential, initialPlanId = '', 
   };
   const payments = Array.isArray(data?.status?.payments) ? data.status.payments : [];
   const eventMembership = eventMembershipPresentation(data?.status);
-  const membershipTag = eventMembership?.label || (membership?.active ? 'MEMBERSHIP ACTIVE' : manualMode ? 'AWAITING ADMIN APPROVAL' : 'ACCESS PENDING');
-  const membershipTitle = eventMembership?.title || (membership?.lifetime ? 'Lifetime access' : membershipPlan(membership?.plan_id)?.label || (membership?.source === 'legacy' ? 'Existing membership' : 'Your account is saved'));
+  const guestMembership = !eventMembership && membership?.source === 'trial' && membership.active && membership.trial_ends_at;
+  const membershipTag = eventMembership?.label || (guestMembership ? 'FREE ACCESS' : membership?.active ? 'MEMBERSHIP ACTIVE' : manualMode ? 'AWAITING ADMIN APPROVAL' : 'ACCESS PENDING');
+  const membershipTitle = eventMembership?.title || (guestMembership ? 'Your free access is active' : membership?.lifetime ? 'Lifetime access' : membershipPlan(membership?.plan_id)?.label || (membership?.source === 'legacy' ? 'Existing membership' : 'Your account is saved'));
   const membershipDescription = eventMembership ? eventMembership.kind === 'active'
     ? `Your free practice access runs through ${eventDeadlineLabel(eventMembership.endsAt)}. It does not renew or charge you. Choose a membership below to continue after the event.`
     : 'Your account, profile, and practice history are saved. Choose a one-time membership to continue. If you already paid on Square, wait for the team to review your payment before buying again.'
+    : guestMembership ? `Free access through ${eventDeadlineLabel(membership.trial_ends_at)}. No automatic charge. Choose a one-time membership only if you decide to continue.`
     : membership?.active ? membership.lifetime ? 'Your account has lifetime membership access.' : membership.paid_through ? `Access through ${dateLabel(membership.paid_through)}. This purchase does not renew automatically.` : 'Your existing access remains active.'
       : manualMode ? 'If you have already paid, wait for the CashOutAI team to match your Square payment and approve access. Keep this account; you do not need to register again.' : 'Access is pending. Refresh to check this account’s current membership status.';
   return <section className={`cashout-billing ${compact ? 'is-compact' : ''}`} aria-labelledby="membership-heading">
