@@ -1979,7 +1979,7 @@ async def health_check():
     """Health check for monitoring"""
     try:
         await db.command("ping")
-        return {"status": "healthy", "db": "connected"}
+        return {"status": "healthy", "db": "connected", "signup_guest_hours": 72}
     except Exception:
         return {"status": "unhealthy", "db": "disconnected"}
 
