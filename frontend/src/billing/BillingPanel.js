@@ -4,6 +4,7 @@ import { MEMBERSHIP_PLANS, membershipPlan, moneyFromCents, sameBillingCredential
   loadBillingState, createMemberCheckout, safeSquareCheckoutUrl, checkoutAttemptKey, retireFulfilledAttempts,
   manualApprovalRequest, approveManualPurchase, manualApprovalError, welcomeEmailLabel } from './billingModel.mjs';
 import './billing.css';
+import { guestDate, guestEndLabel } from '../admin/guestAccessModel.mjs';
 import { eventDeadlineLabel, eventMembershipPresentation } from '../practiceEvent/eventModel.mjs';
 
 const dateLabel = value => { const date = value ? new Date(value) : null; return date && !Number.isNaN(date.valueOf()) ? date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not set'; };
@@ -113,7 +114,7 @@ export default function BillingPanel({ apiBase, credential, initialPlanId = '', 
   const membershipDescription = eventMembership ? eventMembership.kind === 'active'
     ? `Your free practice access runs through ${eventDeadlineLabel(eventMembership.endsAt)}. It does not renew or charge you. Choose a membership below to continue after the event.`
     : 'Your account, profile, and practice history are saved. Choose a one-time membership to continue. If you already paid on Square, wait for the team to review your payment before buying again.'
-    : guestMembership ? `Free access through ${eventDeadlineLabel(membership.trial_ends_at)}. No automatic charge. Choose a one-time membership only if you decide to continue.`
+    : guestMembership ? `Free access through ${guestEndLabel(guestDate(membership.trial_ends_at))}. No automatic charge. Choose a one-time membership only if you decide to continue.`
     : membership?.active ? membership.lifetime ? 'Your account has lifetime membership access.' : membership.paid_through ? `Access through ${dateLabel(membership.paid_through)}. This purchase does not renew automatically.` : 'Your existing access remains active.'
       : manualMode ? 'If you have already paid, wait for the CashOutAI team to match your Square payment and approve access. Keep this account; you do not need to register again.' : 'Access is pending. Refresh to check this account’s current membership status.';
   return <section className={`cashout-billing ${compact ? 'is-compact' : ''}`} aria-labelledby="membership-heading">
