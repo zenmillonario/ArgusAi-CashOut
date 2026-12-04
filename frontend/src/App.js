@@ -31,7 +31,7 @@ import { appSection, unreadCount, reactionType, reactionSummary, persistReaction
 import BillingPanel, { AdminBillingPanel } from './billing/BillingPanel';
 import AdminTrafficPanel from './admin/AdminTrafficPanel';
 import GuestAccessPanel from './admin/GuestAccessPanel';
-import { guestDate } from './admin/guestAccessModel.mjs';
+import { guestDate, guestEndLabel } from './admin/guestAccessModel.mjs';
 import { membershipPlan, moneyFromCents, signupPlanIntent, billingReturnIntent, normalizeBillingProof,
   readBillingProof, saveBillingProof, clearBillingProof, memberBillingCredential, responseBelongsToSession } from './billing/billingModel.mjs';
 import usePracticeEvent from './practiceEvent/usePracticeEvent';
@@ -2160,6 +2160,7 @@ function App() {
         unread={unreadCount(notifications)} currentUser={currentUser} level={userXP.level} isDarkTheme={isDarkTheme}
         onToggleTheme={toggleTheme} onLogout={logout}
         connectionLabel={isConnected ? (connectionMode === 'websocket' ? 'Connected' : 'Polling') : 'Disconnected'} />
+      {practiceEvent.status?.entitlement?.source === 'trial' && practiceEvent.status.entitlement.active && <section className="practice-event-member" aria-label="Your free access"><div className="practice-event-member-summary"><div><span className="practice-event-kicker">FREE ACCESS · NO AUTOMATIC CHARGE</span><p>Through <strong>{guestEndLabel(guestDate(practiceEvent.status.entitlement.trial_ends_at))}</strong></p></div><button type="button" className="practice-event-secondary" onClick={() => setActiveTab('profile')}>Membership options ↗</button></div></section>}
       <PracticeEventMemberBanner status={practiceEvent.status} onMembership={() => setActiveTab('profile')} />
       <BotRunBanner notices={botAnnouncements.banners} onOpen={openBotAnnouncement} onDismiss={botAnnouncements.dismiss} />
 
