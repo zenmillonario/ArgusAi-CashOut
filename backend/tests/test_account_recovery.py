@@ -144,6 +144,10 @@ class EmailRecorder:
     async def send_registration_notification(self, *args):
         return True
 
+    async def send_guest_signup_welcome(self, *args):
+        self.sent.append(args)
+        return True
+
 
 async def noop(*args, **kwargs):
     return None
@@ -511,6 +515,49 @@ class AccountRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(tasks.tasks, [])
                 self.assertEqual(self.n["manager"].notifications, [])
                 self.assertEqual(self.n["email_service"].sent, [])
+
+    async def test_free_signup_is_immediately_active_for_exactly_72_hours(self):
+        self.users.documents = []
+        body = self.n["UserCreate"](username="admin", email="guest@example.test", real_name="Guest Student",
+                                   membership_plan="3-Day Free Access", password="new-password")
+        tasks = BackgroundTasks()
+        before = datetime.utcnow() - timedelta(milliseconds=1)
+        result = await self.n["register_user"](request(), body, tasks)
+        stored = self.users.documents[0]
+        self.assertEqual(result.status, self.n["UserStatus"].TRIAL)
+        self.assertFalse(result.is_admin)
+        self.assertGreaterEqual(result.trial_start_date, before)
+        self.assertEqual(result.trial_end_date - result.trial_start_date, timedelta(hours=72))
+        self.assertEqual(stored["guest_access_until"], result.trial_end_date)
+        self.assertEqual(stored["guest_access_granted_by"], "free_signup")
+        self.assertNotIn("billing_entitlement", stored)
+        self.assertNotIn("manual_access_granted", stored)
+        self.assertNotIn("password_hash", result.model_dump())
+        self.assertTrue(active_membership(stored, result.trial_end_date - timedelta(milliseconds=1)))
+        self.assertFalse(active_membership(stored, result.trial_end_date))
+        self.assertEqual(len(tasks.tasks), 2)
+        await tasks()
+        self.assertEqual(self.n["email_service"].sent, [("guest@example.test", "Guest Student", result.trial_end_date)])
+        login = await self.n["login_user"](self.n["UserLogin"](username="admin", password="new-password"))
+        self.assertEqual(login.id, result.id)
+        self.assertEqual(login.trial_end_date, result.trial_end_date)
+        self.assertFalse(login.is_admin)
+        self.assertTrue(login.active_session_id)
+
+    async def test_free_signup_cannot_reset_existing_expired_guest(self):
+        original = {**self.original, "status": "trial_expired",
+                    "membership_plan": "3-Day Free Access",
+                    "trial_end_date": datetime.utcnow() - timedelta(days=1)}
+        self.users.documents = [deepcopy(original)]
+        tasks = BackgroundTasks()
+        body = self.n["UserCreate"](username="new-username", email="ARIAM@EXAMPLE.TEST",
+                                   real_name="Guest", membership_plan="3-Day Free Access", password="new-password")
+        with self.assertRaises(HTTPException) as error:
+            await self.n["register_user"](request(), body, tasks)
+        self.assertEqual(error.exception.status_code, 409)
+        self.assertEqual(self.users.documents, [original])
+        self.assertEqual(self.users.writes, 0)
+        self.assertEqual(tasks.tasks, [])
 
     async def test_paid_registration_defaults_pending_without_trial_or_verified_payment(self):
         for index, plan in enumerate(("Monthly", "Yearly", "Lifetime")):
