@@ -58,7 +58,7 @@ export default function usePracticeEvent(apiBase, currentUser, onMembershipRequi
     return () => { memberVersion.current += 1; memberRequest.current?.abort(); };
   }, [userKey, refreshMember]);
   const status = sameSession(member.owner, currentUser) ? member.data : null;
-  const eventEnd = status?.entitlement?.source === 'practice_event' ? Date.parse(status.entitlement.trial_ends_at || status.practice_event?.ends_at) : NaN;
+  const eventEnd = status?.entitlement?.source === 'trial' ? Date.parse(status.entitlement.trial_ends_at || '') : status?.entitlement?.source === 'practice_event' ? Date.parse(status.entitlement.trial_ends_at || status.practice_event?.ends_at) : NaN;
   useEffect(() => {
     if (!Number.isFinite(eventEnd) || !status?.entitlement?.active) return undefined;
     const delay = Math.max(0, eventEnd - Date.now() - (config?.serverOffset || 0) + 50);

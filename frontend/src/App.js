@@ -31,8 +31,8 @@ import { appSection, unreadCount, reactionType, reactionSummary, persistReaction
 import BillingPanel, { AdminBillingPanel } from './billing/BillingPanel';
 import AdminTrafficPanel from './admin/AdminTrafficPanel';
 import GuestAccessPanel from './admin/GuestAccessPanel';
-import { guestDate } from './admin/guestAccessModel.mjs';
-import { MEMBERSHIP_PLANS, membershipPlan, moneyFromCents, signupPlanIntent, billingReturnIntent, normalizeBillingProof,
+import { guestDate, guestEndLabel } from './admin/guestAccessModel.mjs';
+import { membershipPlan, moneyFromCents, signupPlanIntent, billingReturnIntent, normalizeBillingProof,
   readBillingProof, saveBillingProof, clearBillingProof, memberBillingCredential, responseBelongsToSession } from './billing/billingModel.mjs';
 import usePracticeEvent from './practiceEvent/usePracticeEvent';
 import { PracticeEventInvitation, PracticeEventRequestDialog, PracticeEventVerification, PracticeEventMemberBanner } from './practiceEvent/PracticeEvent';
@@ -1129,10 +1129,14 @@ function App() {
     try {
       if (registering) {
         if (joiningEvent && practiceEvent.phase !== 'open') { setError('The practice event is not accepting new access. Choose a membership or sign in to your existing account.'); return; }
-        if (!joiningEvent && !selectedPlan) { setError('Choose the practice event or a membership option.'); return; }
-        await axios.post(`${API}/users/register`, joiningEvent
+        if (!joiningEvent) {
+          const health = await axios.get(`${API}/health`, { params: { signup: 'guest' }, headers: { 'Cache-Control': 'no-cache' } });
+          if (authAttemptRef.current !== attempt || activeUserRef.current) return;
+          if (health.data?.status !== 'healthy' || health.data?.signup_guest_hours !== 72) throw new Error('Free registration is temporarily unavailable.');
+        }
+        const registration = await axios.post(`${API}/users/register`, joiningEvent
           ? eventRegistrationPayload(credentials, loginForm.email, practiceEvent.config)
-          : { ...credentials, email: loginForm.email, real_name: loginForm.real_name, membership_plan: selectedPlan.registrationLabel });
+          : { ...credentials, email: loginForm.email, real_name: loginForm.real_name, membership_plan: '3-Day Free Access' });
         if (authAttemptRef.current !== attempt || activeUserRef.current) return;
         accountCreated = true;
         if (joiningEvent) {
@@ -1146,16 +1150,21 @@ function App() {
           }
           return;
         }
-        setBillingPlanId(selectedPlan.id);
+        // Never open checkout after a free registration. If an older backend
+        // answered unexpectedly, preserve the identity and route it for review.
         setIsRegistering(false);
-        await openBillingForCredentials(credentials, attempt);
-      } else {
+        setBillingPlanId('');
+        if (registration.data?.status !== 'trial' || !registration.data?.trial_end_date) {
+          throw new Error('Guest access could not be confirmed.');
+        }
+      }
+      {
         let response;
         try { response = await axios.post(`${API}/users/login`, credentials); }
         catch (loginError) {
           // A pending or expired account can prove its identity for billing only.
           // That proof never becomes a member session or opens paid rooms.
-          if (loginError.response?.status !== 403) throw loginError;
+          if (registering || loginError.response?.status !== 403) throw loginError;
           await openBillingForCredentials(credentials, attempt);
           return;
         }
@@ -1168,7 +1177,8 @@ function App() {
         setCurrentUser(response.data);
         setShowLogin(false);
         setLoginForm({ username: '', email: '', password: '', real_name: '', membership_plan: selectedPlan?.registrationLabel || '' });
-        if (billingPlanId || openBillingOnLogin) setActiveTab('profile');
+        if (registering) setActiveTab('bot-BTC');
+        else if (billingPlanId || openBillingOnLogin) setActiveTab('profile');
         const sessionData = {
           ...response.data, rememberMe, sessionCreated: new Date().toISOString(),
           sessionDuration: 365
@@ -1182,8 +1192,8 @@ function App() {
       const detail = authError.response?.data?.detail;
       const message = typeof detail === 'string' ? detail : detail?.message;
       setError(accountCreated
-        ? 'Your account was created, but payment options could not be opened. Sign in with the same username and password to continue; do not create another account.'
-        : message || 'Sign-in could not be completed. Please try again.');
+        ? 'Your account was created, but sign-in could not be completed. Sign in with the same username and password or contact the team to confirm your free access. Do not create another account.'
+        : message || (registering ? 'Free registration could not be completed. Please try again.' : 'Sign-in could not be completed. Please try again.'));
       setLoginForm(previous => ({ ...previous, password: '' }));
     } finally {
       if (authAttemptRef.current === attempt) setIsLoggingIn(false);
@@ -1940,8 +1950,9 @@ function App() {
               </p>
             </div>
 
-            {billingPlanId && <div className="billing-plan-intent"><p>Selected: {membershipPlan(billingPlanId)?.label} · {moneyFromCents(membershipPlan(billingPlanId)?.amount_cents)}</p><small>Already a member? Sign in with your existing account to review this option. If your old password does not work, recover that account below.</small></div>}
-            {openBillingOnLogin && !billingPlanId && <div className="billing-plan-intent"><p>Sign in to review your membership and payment status.</p><small>Returning from checkout does not confirm payment or activate access. Your account shows the server-verified status.</small></div>}
+            {!isRegistering && billingPlanId && <div className="billing-plan-intent"><p>Selected: {membershipPlan(billingPlanId)?.label} · {moneyFromCents(membershipPlan(billingPlanId)?.amount_cents)}</p><small>Already a member? Sign in with your existing account to review this option. If your old password does not work, recover that account below.</small></div>}
+            {!isRegistering && openBillingOnLogin && !billingPlanId && <div className="billing-plan-intent"><p>Sign in to review your membership and payment status.</p><small>Returning from checkout does not confirm payment or activate access. Your account shows the server-verified status.</small></div>}
+            {!isRegistering && <div className="billing-plan-intent"><p>New here? Start with 3 days of free access.</p><small>No credit card, upfront payment or automatic charge.</small></div>}
             <PracticeEventInvitation event={practiceEvent} registering={isRegistering}
               onJoin={() => { setError(null); setIsRegistering(true); setBillingPlanId(''); setLoginForm(previous => ({ ...previous, membership_plan: EVENT_REGISTRATION_PLAN, real_name: '', password: '' })); }}
               onExisting={() => openEventRequest(loginForm.email)} />
@@ -2015,28 +2026,12 @@ function App() {
                   {isEventRegistration ? (
                     <div className="practice-event-choice-note">
                       <p>{practiceEvent.phase === 'open' ? `Free Event Access through ${eventDeadlineLabel(practiceEvent.config.ends_at)}. No card or automatic charge.` : 'The event is not accepting new access.'}</p>
-                      <button type="button" className="practice-event-text" disabled={isLoggingIn} onClick={() => { setError(null); setBillingPlanId(''); setLoginForm(previous => ({ ...previous, membership_plan: '' })); }}>Choose a paid membership instead</button>
+                      <button type="button" className="practice-event-text" disabled={isLoggingIn} onClick={() => { setError(null); setBillingPlanId(''); setLoginForm(previous => ({ ...previous, membership_plan: '' })); }}>Choose 3-day free registration instead</button>
                     </div>
                   ) : (
-                  <div>
-                    <label className={`block mb-2 ${isDarkTheme ? 'text-gray-300' : 'text-gray-700'}`}>
-                      Access option *
-                    </label>
-                    <select
-                      className={`w-full px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                        isDarkTheme 
-                          ? 'bg-white/10 border border-white/20 text-white [&>option]:bg-gray-800 [&>option]:text-white' 
-                          : 'bg-white border border-gray-200 text-gray-900 [&>option]:bg-white [&>option]:text-gray-900'
-                      }`}
-                      value={loginForm.membership_plan}
-                      onChange={e => { setLoginForm({ ...loginForm, membership_plan: e.target.value }); setBillingPlanId(membershipPlan(e.target.value)?.id || ''); }}
-                      required
-                    >
-                      <option value="">Select an access option</option>
-                      {practiceEvent.phase === 'open' && <option value={EVENT_REGISTRATION_PLAN}>Free Event Access — verify your email</option>}
-                      {MEMBERSHIP_PLANS.map(plan => <option value={plan.registrationLabel} key={plan.id}>{plan.label} — {moneyFromCents(plan.amount_cents)} one time</option>)}
-                    </select>
-                    <p className={`text-xs mt-2 ${isDarkTheme ? 'text-gray-400' : 'text-gray-500'}`}>Pay once on Square after creating your account. Paid access begins after the team approves your purchase. No automatic renewal or rolling trial.</p>
+                  <div className="practice-event-choice-note">
+                    <p className="font-semibold">3 days of free access included</p>
+                    <p>Create your account and explore CashOutAI immediately. No payment required to register.</p>
                   </div>
                   )}
                 </>
@@ -2092,7 +2087,7 @@ function App() {
                     : 'bg-blue-50 border-blue-200 text-blue-600'
                 }`}>
                   <p className="text-sm">
-                    {isEventRegistration ? 'Create your account, then open the verification link in your email. Your virtual practice starts after email verification. Your profile and progress stay saved when the event ends.' : 'Create your account first, then review your payment options. The team checks your purchase and approves access. This purchase has no automatic renewal.'}
+                    {isEventRegistration ? 'Create your account, then open the verification link in your email. Your virtual practice starts after email verification. Your profile and progress stay saved when the event ends.' : 'Your 72 hours of free access start when you register. Choose a membership inside the app only if you decide to continue. If you do not purchase, guest access expires and your account and progress remain saved. No automatic charge.'}
                   </p>
                 </div>
               )}
@@ -2112,7 +2107,7 @@ function App() {
                     <span>{isRegistering ? 'Creating account…' : 'Signing in…'}</span>
                   </div>
                 ) : (
-                  isRegistering ? isEventRegistration ? 'Create account & verify email' : 'Create account & review payment' : 'Sign in'
+                  isRegistering ? isEventRegistration ? 'Create account & verify email' : 'Create free account' : 'Sign in'
                 )}
               </button>
 
@@ -2134,7 +2129,7 @@ function App() {
                   onClick={() => { setError(null); if (!isRegistering) setLoginForm(previous => ({ ...previous, membership_plan: membershipPlan(previous.membership_plan)?.registrationLabel || '', password: '' })); setIsRegistering(!isRegistering); }}
                   className={`${isDarkTheme ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-700'} transition-colors`}
                 >
-                  {isRegistering ? 'Already have an account? Sign in' : "Don't have an account? Create one"}
+                  {isRegistering ? 'Already have an account? Sign in' : "New student? Register free — 3-day access"}
                 </button>
               </div>
             </form>
@@ -2165,6 +2160,7 @@ function App() {
         unread={unreadCount(notifications)} currentUser={currentUser} level={userXP.level} isDarkTheme={isDarkTheme}
         onToggleTheme={toggleTheme} onLogout={logout}
         connectionLabel={isConnected ? (connectionMode === 'websocket' ? 'Connected' : 'Polling') : 'Disconnected'} />
+      {practiceEvent.status?.entitlement?.source === 'trial' && practiceEvent.status.entitlement.active && <section className="practice-event-member" aria-label="Your free access"><div className="practice-event-member-summary"><div><span className="practice-event-kicker">FREE ACCESS · NO AUTOMATIC CHARGE</span><p>Through <strong>{guestEndLabel(guestDate(practiceEvent.status.entitlement.trial_ends_at))}</strong></p></div><button type="button" className="practice-event-secondary" onClick={() => setActiveTab('profile')}>Membership options ↗</button></div></section>}
       <PracticeEventMemberBanner status={practiceEvent.status} onMembership={() => setActiveTab('profile')} />
       <BotRunBanner notices={botAnnouncements.banners} onOpen={openBotAnnouncement} onDismiss={botAnnouncements.dismiss} />
 

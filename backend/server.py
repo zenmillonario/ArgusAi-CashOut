@@ -1979,7 +1979,7 @@ async def health_check():
     """Health check for monitoring"""
     try:
         await db.command("ping")
-        return {"status": "healthy", "db": "connected"}
+        return {"status": "healthy", "db": "connected", "signup_guest_hours": 72}
     except Exception:
         return {"status": "unhealthy", "db": "disconnected"}
 
@@ -2025,14 +2025,16 @@ async def test_email_service():
 async def register_user(request: Request, user_data: UserCreate, background_tasks: BackgroundTasks):
     validate_new_password(user_data.password)
     event_enrollment = user_data.practice_event_id is not None
+    # The new signup option is a fixed server-owned 72-hour grant. Old paid
+    # registration clients and the verified event flow keep their existing behavior.
+    guest_signup = not event_enrollment and user_data.membership_plan == "3-Day Free Access"
     if event_enrollment:
         # The explicit server-owned campaign decides eligibility. A plan label
         # alone never creates access, and registration still starts pending.
         practice_event_service.require_open(user_data.practice_event_id)
-    # New trial enrollment is paused. This gate applies only to creation; it
-    # never rewrites existing members, trials, expiration dates or paid plans.
-    # Normalize casing, separators and compatibility characters so an old or
-    # crafted client cannot bypass the removed trial option with a label variant.
+    # Do not restore arbitrary legacy trial flags or plan labels. Only the
+    # explicitly supported free signup receives a server-calculated duration.
+    # This gate never changes an existing account.
     import unicodedata
     plan_label = unicodedata.normalize("NFKD", user_data.membership_plan).casefold()
     compact_plan_label = re.sub(r"[^a-z]", "", plan_label)
@@ -2084,12 +2086,22 @@ async def register_user(request: Request, user_data: UserCreate, background_task
     # Generate unique referral code for this user
     user_dict['referral_code'] = generate_referral_code(user_data.username)
     
-    # All public registrations require approval, regardless of username.
-    user = User(**user_dict, status=UserStatus.PENDING)
-    logger.info(f"📋 NEW USER REGISTERED (pending approval): {user.username} - Plan: {user_data.membership_plan}")
+    # Guest enrollment never creates an administrator or paid entitlement.
+    # The deadline starts at registration, not at a later login or refresh.
+    if guest_signup:
+        started = datetime.utcnow()
+        started = started.replace(microsecond=started.microsecond // 1000 * 1000)
+        ends = started + timedelta(hours=72)
+        user = User(**user_dict, status=UserStatus.TRIAL,
+                    trial_start_date=started, trial_end_date=ends,
+                    guest_access_until=ends, guest_access_granted_at=started,
+                    trial_upgrade_email_sent=False)
+    else:
+        user = User(**user_dict, status=UserStatus.PENDING)
+    logger.info("New account registered; access state=%s", user.status.value)
     
     # Send email notification to admin for new registration
-    if email_service and not event_enrollment:
+    if email_service and not event_enrollment and not guest_signup:
         admin_email = os.getenv("ADMIN_EMAIL")
         background_tasks.add_task(
             email_service.send_registration_notification,
@@ -2105,11 +2117,11 @@ async def register_user(request: Request, user_data: UserCreate, background_task
             user_dict.get('real_name', user_data.username)
         )
         logger.info(f"📧 Scheduled user confirmation email to: {user_data.email}")
-    elif not event_enrollment:
-        logger.warning(f"Email service unavailable. Would send registration notification for user: {user_data.username}")
+    elif not event_enrollment and not guest_signup:
+        logger.warning("Email service unavailable for registration notification.")
         
     # Send push notification to admins
-    if not event_enrollment:
+    if not event_enrollment and not guest_signup:
         background_tasks.add_task(
             send_notification_to_admins,
             "🔔 New User Registration",
@@ -2121,12 +2133,25 @@ async def register_user(request: Request, user_data: UserCreate, background_task
     try:
         await db.users.insert_one({**user.dict(), "password_hash": hashed_password,
                                    "registration_email_key": email,
-                                   "registration_username_key": username.casefold()})
+                                   "registration_username_key": username.casefold(),
+                                   **({"guest_access_granted_by": "free_signup"} if guest_signup else {})})
     except Exception as error:
         if getattr(error, "code", None) == 11000:
             raise HTTPException(409, detail="An account already uses this username or email. Sign in or recover your existing account.") from None
         raise
     
+    # Only announce successful guest registrations after committing the identity.
+    if guest_signup:
+        if email_service:
+            background_tasks.add_task(email_service.send_guest_signup_welcome,
+                                      user.email, user.real_name or user.username,
+                                      user.trial_end_date)
+        background_tasks.add_task(
+            send_notification_to_admins, "New guest registration",
+            f"{user.username} started three days of free access.",
+            {"type": "new_registration", "username": user.username}
+        )
+
     # Event signup is informational: the account is committed, but verification
     # is still pending. Never route it into the paid approval notification.
     if event_enrollment and email_service:
@@ -2143,7 +2168,7 @@ async def register_user(request: Request, user_data: UserCreate, background_task
         background_tasks.add_task(handle_referral_signup, user.id, referral_code)
     
     # Notify admins about new registration via WebSocket (only for regular users, not trials)
-    if user.status == UserStatus.PENDING and not event_enrollment:
+    if not event_enrollment and (guest_signup or user.status == UserStatus.PENDING):
         await manager.send_admin_notification(json.dumps({
             "type": "new_registration",
             "user": user.dict()
