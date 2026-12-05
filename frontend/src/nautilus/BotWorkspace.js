@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { deriveContractClock } from './contractClock.mjs';
 import { readRoomLayout, saveRoomLayout, currentPaperEntrySignal, shouldRevealNewEntry } from './roomLayout.mjs';
 import './nautilus.css';
+import MoveTracker from './MoveTracker';
+import { trackerPlacement } from './moveTrackerModel.mjs';
 
 const ASSETS = {
   BTC: { name: 'Bitcoin', mark: '₿', color: '#f2ae54' },
@@ -82,6 +84,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
   const lookingGlassInfoRef = useRef(onLookingGlassInfo);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState('');
+  const [placement, setPlacement] = useState(null);
   const [sonar, setSonar] = useState({ entry: null, contact: null, exit: null });
   const sonarMemory = useRef({ initialized: false, closed: new Set(), orbitAt: null, contact: null, exit: null });
   const latestModeRef = useRef(mode);
@@ -164,7 +167,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
         chart.showLookingGlass = mode === 'live' && activeGlass(native, asset);
         chart.showLookingGlassInfo = false;
         chart.onLookingGlassInfo = lines => { if (!disposed) lookingGlassInfoRef.current?.(lines); };
-        chart.onViewport = () => { if (!disposed) updateSonar(chart); };
+        chart.onViewport = () => { if (!disposed) { updateSonar(chart); const next = trackerPlacement(chart); setPlacement(old => JSON.stringify(old) === JSON.stringify(next) ? old : next); } };
         chart.setSpan(span * contractSeconds, { persist: false });
         chartRef.current = chart;
         if (latestData.current) chart.setData(latestData.current);
@@ -220,6 +223,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
   return <div className="nw-chart-host">
     <canvas className="nw-native-canvas" ref={canvasRef} tabIndex={0} aria-label={`${asset} Nautilus chart. Arrow keys pan, plus and minus zoom, Home follows the latest data.`} />
     <div className="nw-chart-tooltip hidden" ref={tooltipRef} role="status" />
+    {asset !== 'BTC' && ready && hasData && !failure && <MoveTracker key={asset} native={native} mode={mode} placement={placement} />}
     {sonar.entry && <div className={`nw-sonar-pin nw-sonar-entry ${sonar.entry.side==='NO'?'nw-sonar-no':''}`}
       style={{ left: sonar.entry.left, top: sonar.entry.top }} aria-hidden="true">
       <i /><span>{sonar.entry.label}</span></div>}
