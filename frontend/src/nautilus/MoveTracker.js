@@ -8,7 +8,8 @@ export default function MoveTracker({native,mode,placement}){
  const [manual,setManual]=useState(null);
  const [now,setNow]=useState(()=>Date.now()/1000);
  useEffect(()=>{const tick=()=>setNow(Date.now()/1000);tick();const id=window.setInterval(tick,1000);return()=>window.clearInterval(id);},[]);
- const v=useMemo(()=>moveContext(native,now,{fresh:mode==='live'||mode==='observing',review:mode==='replay'||Boolean(placement?.review)}),[native,now,mode,placement?.review]);
+ const review=mode==='replay'||Boolean(placement?.review);
+ const v=useMemo(()=>moveContext(native,now,{fresh:mode==='live'||mode==='observing',review}),[native,now,mode,review]);
  if(!placement)return null;
  const collapsed=manual??placement.tight;
  const location=v.location?v.location.zone+' '+Math.round(v.location.fraction*100)+'%':'—';
