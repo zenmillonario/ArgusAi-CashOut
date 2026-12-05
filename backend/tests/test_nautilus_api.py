@@ -1,5 +1,6 @@
 """Isolated router tests: no Mongo server, local bots, or network is contacted."""
 import asyncio
+from base64 import b64encode
 from copy import deepcopy
 from datetime import datetime, timezone
 import importlib.util
@@ -13,6 +14,7 @@ from unittest.mock import patch
 
 from fastapi import FastAPI, HTTPException
 import httpx
+from PIL import Image
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
@@ -96,8 +98,15 @@ class FakeCollection:
                 return SimpleNamespace(matched_count=1)
         return SimpleNamespace(matched_count=0)
 
-    def find(self, query):
-        return FakeCursor([deepcopy(row) for row in self.documents if _matches(row, query)])
+    def find(self, query, projection=None):
+        documents = [deepcopy(row) for row in self.documents if _matches(row, query)]
+        self.last_projection = projection
+        if projection:
+            for row in documents:
+                for key, include in projection.items():
+                    if include == 0:
+                        row.pop(key, None)
+        return FakeCursor(documents)
 
 
 class NautilusAPITests(unittest.IsolatedAsyncioTestCase):
@@ -261,6 +270,54 @@ class NautilusAPITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(spoof.status_code, 422)
         long = await self.client.post("/api/nautilus/chat/BTC", headers=HEADERS, json={"text": "a" * 1001})
         self.assertEqual(long.status_code, 422)
+
+    async def test_room_image_is_member_only_and_scoped_to_the_room(self):
+        raw = io.BytesIO()
+        Image.new("RGB", (128, 72), (12, 45, 60)).save(raw, format="PNG")
+        image = "data:image/png;base64," + b64encode(raw.getvalue()).decode()
+        endpoint = "/api/nautilus/chat/BTC15M/image"
+        self.assertEqual((await self.client.post(endpoint, json={"text": "", "image": image})).status_code, 401)
+        result = await self.client.post(endpoint, headers=HEADERS, json={"text": "<b>Chart</b>", "image": image})
+        self.assertEqual(result.status_code, 200, result.text)
+        message = result.json()["message"]
+        self.assertEqual(message["content"], "Chart")
+        self.assertEqual(message["author"], "Alice")
+        self.assertTrue(message["hasImage"])
+        self.assertNotIn("imageBytes", message)
+        self.assertNotIn("authorId", message)
+        room = await self.client.get("/api/nautilus/chat/BTC15M", headers=HEADERS)
+        self.assertTrue(room.json()["imageAttachments"])
+        self.assertEqual(room.json()["messages"], [message])
+        self.assertEqual(self.db.nautilus_chat.last_projection, {"imageBytes": 0})
+        path = endpoint + "/" + message["id"]
+        self.assertEqual((await self.client.get(path)).status_code, 401)
+        self.assertEqual((await self.client.get(path.replace("BTC15M", "BTC"), headers=HEADERS)).status_code, 404)
+        picture = await self.client.get(path, headers=HEADERS)
+        self.assertEqual(picture.status_code, 200)
+        self.assertEqual(picture.headers["content-type"], "image/webp")
+        self.assertEqual(picture.headers["cache-control"], "private, no-store")
+        with Image.open(io.BytesIO(picture.content)) as decoded:
+            self.assertEqual(decoded.size, (128, 72))
+            self.assertEqual(decoded.format, "WEBP")
+        self.db.users.documents[0]["status"] = "pending"
+        self.assertEqual((await self.client.get(path, headers=HEADERS)).status_code, 403)
+        self.assertEqual((await self.client.post(endpoint, headers=HEADERS, json={"text": "", "image": image})).status_code, 403)
+
+    async def test_room_image_without_caption_and_invalid_uploads(self):
+        raw = io.BytesIO()
+        Image.new("RGB", (12, 12), (10, 30, 40)).save(raw, format="PNG")
+        image = "data:image/png;base64," + b64encode(raw.getvalue()).decode()
+        endpoint = "/api/nautilus/chat/XRP/image"
+        for body in ({"text": "", "image": "data:image/svg+xml;base64,PHN2Zy8+"},
+                     {"text": "", "image": "data:image/png;base64,not-a-picture"},
+                     {"text": "", "image": image, "author": "Admin"},
+                     {"text": "x" * 1001, "image": image}):
+            self.assertEqual((await self.client.post(endpoint, headers=HEADERS, json=body)).status_code, 422)
+        self.assertEqual(len(self.db.nautilus_chat.documents), 0)
+        result = await self.client.post(endpoint, headers=HEADERS, json={"text": "", "image": image})
+        self.assertEqual(result.status_code, 200)
+        self.assertTrue(result.json()["message"]["hasImage"])
+        self.assertEqual(result.json()["message"]["content"], "")
 
     async def test_trade_uses_native_prices_and_duplicate_is_idempotent(self):
         await self.ingest()
