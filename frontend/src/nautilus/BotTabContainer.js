@@ -4,6 +4,13 @@ import { adaptNativeSnapshot, accountMarks, BOT_ASSETS } from './snapshotAdapter
 import { calculateAccountSummary, practiceTradeHistory, quotePurchase } from './practiceEngine';
 import { preferNewerPracticeLedger, roomAssetsToPoll, startVisiblePolling } from './roomPolling.mjs';
 
+// Only transient read failures are quiet; explicit user writes are never retried.
+function isTransientReadError(error) {
+  return ['AbortError', 'TimeoutError', 'TypeError'].includes(error?.name)
+    || error?.status === 408 || error?.status === 429
+    || (Number.isInteger(error?.status) && error.status >= 500 && error.status <= 599);
+}
+
 let chartScriptPromise;
 export function loadNautilusChart() {
   if (window.NautilusChart) return Promise.resolve();
@@ -24,11 +31,15 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [messages, setMessages] = useState([]);
   const [attachmentRoom, setAttachmentRoom] = useState(null);
   const [error, setError] = useState('');
+  const [accountError, setAccountError] = useState('');
+  const [chatError, setChatError] = useState('');
+  const notice = error || accountError || chatError;
   const [busy, setBusy] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const polledAssetKey = roomAssetsToPoll(asset, ledger?.account?.positions, BOT_ASSETS).join(',');
   const polledAssets = useMemo(() => polledAssetKey.split(',').filter(Boolean), [polledAssetKey]);
+  const hasPracticeAccount = Boolean(ledger?.account);
   const hasPracticePositions = Boolean(ledger?.account?.positions?.some(position => position.quantity > 0));
   const root = useRef(null);
   const activeRoom = useRef(asset);
@@ -43,13 +54,28 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     const upstream = fetchOptions.signal;
     if (upstream?.aborted) controller.abort();
     else upstream?.addEventListener('abort', cancel, { once: true });
-    const timeout = setTimeout(cancel, timeoutMs);
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; cancel(); }, timeoutMs);
     try {
       const response = await fetch(`${apiBase}/nautilus${path}`, { ...fetchOptions, signal: controller.signal, headers: headers(), cache: 'no-store' });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status}).`);
+      const body = await response.json().catch(error => {
+        if (controller.signal.aborted) throw error;
+        return null;
+      });
+      if (!response.ok) {
+        const error = new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status}).`);
+        error.status = response.status;
+        throw error;
+      }
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('The server response was incomplete. Refresh and try again.');
       return body;
+    } catch (error) {
+      if (!upstream?.aborted && timedOut) {
+        const timeoutError = new Error('The server took too long to respond. Check the current status before retrying.');
+        timeoutError.name = 'TimeoutError';
+        throw timeoutError;
+      }
+      throw error;
     } finally {
       clearTimeout(timeout);
       upstream?.removeEventListener('abort', cancel);
@@ -72,7 +98,10 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
       clearTimeout(timeout); signal?.removeEventListener('abort', abort);
     }
   }, [apiBase, asset, headers]);
-  const acceptLedger = useCallback(result => setLedger(previous => preferNewerPracticeLedger(previous, result)), []);
+  const acceptLedger = useCallback(result => {
+    setLedger(previous => preferNewerPracticeLedger(previous, result));
+    setAccountError('');
+  }, []);
   const refreshAccount = useCallback(async () => acceptLedger(await request('/practice')), [request, acceptLedger]);
 
   useEffect(() => { loadNautilusChart().catch(e => setError(e.message)); }, []);
@@ -97,20 +126,29 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
       });
     }, 3000);
   }, [request, polledAssets]);
-  useEffect(() => { refreshAccount().catch(e => setError(e.message)); }, [refreshAccount]);
   useEffect(() => {
-    if (!hasPracticePositions) return undefined;
+    // Retry initial loading until an account arrives, then poll only while
+    // open practice positions require it. Preserve the last confirmed ledger.
+    if (hasPracticeAccount && !hasPracticePositions) return undefined;
     return startVisiblePolling(async signal => {
       const result = await request('/practice', { signal });
       if (!signal.aborted) acceptLedger(result);
-    }, 15000, { onError: error => setError(error.message) });
-  }, [hasPracticePositions, request, acceptLedger]);
+    }, 15000, {
+      onError: error => { if (!isTransientReadError(error)) setAccountError(error.message); }
+    });
+  }, [hasPracticeAccount, hasPracticePositions, request, acceptLedger]);
   useEffect(() => {
-    setMessages([]); setAttachmentRoom(null);
+    setMessages([]); setAttachmentRoom(null); setChatError('');
     return startVisiblePolling(async signal => {
-      try { const result = await request(`/chat/${asset}`, { signal }); if (!signal.aborted) { setMessages(result.messages || []); setAttachmentRoom(result.imageAttachments === true ? asset : null); } }
-      catch (e) { if (!signal.aborted) setError(e.message); }
-    }, 5000);
+      const result = await request(`/chat/${asset}`, { signal });
+      if (!signal.aborted) {
+        setMessages(result.messages || []);
+        setAttachmentRoom(result.imageAttachments === true ? asset : null);
+        setChatError('');
+      }
+    }, 5000, {
+      onError: error => { if (!isTransientReadError(error)) setChatError(error.message); }
+    });
   }, [asset, request]);
   useEffect(() => {
     if (!expanded) return undefined;
@@ -138,7 +176,13 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     try {
       const result = await request(`/practice/${path}`, { method: 'POST', body: JSON.stringify({ ...payload, attemptId: ledger.account.attemptId, revision: ledger.revision, transactionId: crypto.randomUUID() }) });
       acceptLedger(result); return true;
-    } catch (e) { setError(e.message); await refreshAccount().catch(() => {}); return false; }
+    } catch (e) {
+      setError(isTransientReadError(e)
+        ? 'The practice request was not confirmed. Check your practice positions and balance before retrying.'
+        : e.message);
+      await refreshAccount().catch(() => {});
+      return false;
+    }
     finally { setBusy(false); }
   };
   const snapshots = useMemo(() => Object.fromEntries(BOT_ASSETS.map(symbol => {
@@ -161,7 +205,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     },
   };
   return <section id="cashout-bot-room" role="tabpanel" aria-labelledby={`tab-bot-${asset}`} ref={root} className={`cashout-room-shell ${expanded ? 'cashout-room-expanded' : ''}`}>
-    {error && <div className="cashout-room-notice" role="status">{error}<button onClick={() => setError('')} aria-label="Dismiss status">×</button></div>}
+    {notice && <div className="cashout-room-notice" role="status">{notice}<button onClick={() => { setError(''); setAccountError(''); setChatError(''); }} aria-label="Dismiss status">×</button></div>}
     <BotWorkspace currentUser={currentUser} chatMode="community" asset={asset} snapshot={snapshot} account={account} practice={practice} chatMessages={messages} fullscreen={fullscreen || expanded}
       onRequestFullscreen={toggleFullscreen}
       onBuyPractice={values => command('buy', values)}
@@ -174,7 +218,14 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
           const result = await request(`/chat/${room}${attachment ? '/image' : ''}`, { method: 'POST', body: JSON.stringify(attachment ? { text, image: attachment.data } : { text }), timeoutMs: attachment ? 30000 : 8000 });
           if (activeRoom.current === room && activeUser.current === user) setMessages(old => old.some(message => message.id === result.message.id) ? old : [...old, result.message]);
           return true;
-        } catch (e) { if (activeRoom.current === room && activeUser.current === user) setError(e.message); return false; }
+        } catch (e) {
+          if (activeRoom.current === room && activeUser.current === user) {
+            setError(isTransientReadError(e)
+              ? 'The chat message was not confirmed. Check the conversation before sending it again.'
+              : e.message);
+          }
+          return false;
+        }
       }} />
   </section>;
 }
