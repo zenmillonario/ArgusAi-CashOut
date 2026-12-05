@@ -1788,3 +1788,18 @@
 }
 @media(max-width:640px) and (orientation:portrait){.nw-cockpit.nw-student-room .nw-chart-host{height:clamp(320px,58svh,540px)}.nw-cockpit.nw-student-room .nw-title-line h2{font-size:14px}}
 @media(pointer:coarse){.nw-move-tracker button,.nw-move-tracker summary{min-height:36px}.nw-cockpit.nw-student-room .nw-toolbar-actions .nw-button,.nw-cockpit.nw-student-room .nw-chart-footer-tools button,.nw-cockpit.nw-student-room .nw-range-controls button,.nw-cockpit.nw-student-room .nw-dock-tabs button{min-height:40px}}
+
+/* Full-width instrument deck: real snapshot values only, no new market feed. */
+.nw-cockpit.nw-student-room>.nw-flight-deck{grid-template-columns:minmax(0,1.16fr) minmax(0,1.22fr) minmax(0,.82fr) minmax(0,.77fr) minmax(0,.77fr) minmax(0,1.05fr) minmax(0,1.08fr);grid-template-areas:"target price clock yes no distance net";gap:5px;padding:0;margin-bottom:6px;border:none;background:none;}
+.nw-cockpit.nw-student-room .nw-target-instrument,.nw-cockpit.nw-student-room .nw-distance-instrument{display:flex;min-width:0;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:1px solid #27879b;background:linear-gradient(145deg,#073442,#051d28);border-radius:8px;box-shadow:0 0 8px #04dbed20;padding:5px 7px;gap:4px;}
+.nw-cockpit.nw-student-room .nw-target-instrument{grid-area:target;}
+.nw-cockpit.nw-student-room .nw-distance-instrument{grid-area:distance;}
+.nw-cockpit.nw-student-room .nw-target-instrument strong,.nw-cockpit.nw-student-room .nw-distance-instrument strong{font-size:clamp(18px,2.05vw,37px);font-weight:850;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums;text-shadow:0 0 9px currentColor;}
+.nw-cockpit.nw-student-room .nw-target-instrument strong{color:#f2faff;}
+.nw-cockpit.nw-student-room>.nw-flight-deck .nw-price-instrument{justify-content:center;}
+.nw-cockpit.nw-student-room>.nw-flight-deck .nw-market-price{font-size:clamp(19px,2.2vw,40px);line-height:1.1;}
+.nw-cockpit.nw-student-room>.nw-flight-deck .nw-market-pair{display:none;}
+.nw-cockpit.nw-student-room>.nw-flight-deck .nw-eyebrow{font-size:clamp(8px,.75vw,11px);letter-spacing:.3px;line-height:1.2;}
+.nw-cockpit.nw-student-room>.nw-flight-deck .nw-clock-caption{font-size:9px;line-height:1.2;}
+@media(max-width:1050px) and (orientation:landscape){.nw-cockpit.nw-student-room>.nw-flight-deck{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}.nw-cockpit.nw-student-room>.nw-flight-deck .nw-quote-instrument{padding:4px;}.nw-cockpit.nw-student-room>.nw-flight-deck .nw-quote-instrument dd{font-size:clamp(12px,1.75vw,20px);}.nw-cockpit.nw-student-room>.nw-flight-deck .nw-target-instrument strong,.nw-cockpit.nw-student-room>.nw-flight-deck .nw-distance-instrument strong{font-size:clamp(13px,2vw,23px);}.nw-cockpit.nw-student-room>.nw-flight-deck .nw-market-price{font-size:clamp(14px,2vw,23px);}.nw-cockpit.nw-student-room>.nw-flight-deck .nw-clock-instrument>strong{font-size:clamp(16px,2.4vw,25px);}}
+@media(max-width:850px) and (orientation:portrait){.nw-cockpit.nw-student-room>.nw-flight-deck{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"target price" "yes no" "clock distance" "net net";}.nw-cockpit.nw-student-room>.nw-flight-deck .nw-market-price{font-size:clamp(22px,4vw,35px);}.nw-cockpit.nw-student-room .nw-target-instrument strong,.nw-cockpit.nw-student-room .nw-distance-instrument strong{font-size:clamp(20px,4vw,32px);}}
