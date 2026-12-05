@@ -1,7 +1,8 @@
 import React from 'react';
-const ROOM_ORDER = ['BTC15M', 'ETH', 'SOL', 'XRP', 'BTC'];
 import './nautilus.css';
 import './shell.css';
+
+const ROOM_ORDER = ['BTC15M', 'ETH', 'SOL', 'XRP', 'BTC'];
 
 const SYMBOLS = { BTC: '₿', BTC15M: '₿', ETH: 'Ξ', SOL: '◎', XRP: '✕' };
 export default function BotTabs({ activeTab, onSelect }) {
