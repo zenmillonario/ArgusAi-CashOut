@@ -658,7 +658,7 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
         asset = _asset(asset)
         cursor = db.nautilus_chat.find({"asset": asset}, {"imageBytes": 0}).sort("createdAt", -1).limit(50)
         documents = await cursor.to_list(length=50)
-        return {"messages": [_chat_view(document) for document in reversed(documents)]}
+        return {"messages": [_chat_view(document) for document in reversed(documents)], "imageAttachments": True}
 
     @router.post("/chat/{asset}")
     async def post_chat(asset: str, request: Request):
