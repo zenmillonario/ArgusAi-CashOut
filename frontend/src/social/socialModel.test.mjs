@@ -4,11 +4,13 @@ import { appSection, primaryDestination, unreadCount, reactionSummary, notificat
 const session = { id: 'member-1', active_session_id: 'login-A' };
 
 test('complete app navigation preserves each legacy destination under a primary section', () => {
-  for (const tab of ['bot-BTC','bot-ETH','bot-SOL','bot-XRP','bot-DOGE','stocks','portfolio','practice','favorites']) assert.equal(appSection(tab), 'trading');
+  for (const tab of ['bot-BTC15M','bot-BTC','bot-ETH','bot-SOL','bot-XRP','bot-DOGE','stocks','portfolio','practice','favorites']) assert.equal(appSection(tab), 'trading');
   assert.equal(appSection('chat'), 'community'); assert.equal(appSection('members'), 'community');
   for (const tab of ['notifications','achievements','profile']) assert.equal(appSection(tab), tab);
   assert.equal(primaryDestination('trading','stocks'),'stocks');
-  assert.equal(primaryDestination('trading','unknown'),'bot-BTC');
+  assert.equal(primaryDestination('trading','unknown'),'bot-BTC15M');
+  assert.equal(primaryDestination('trading','bot-BTC15M'),'bot-BTC15M');
+  assert.equal(primaryDestination('trading','bot-BTC'),'bot-BTC');
   assert.equal(primaryDestination('community'),'chat');
 });
 
