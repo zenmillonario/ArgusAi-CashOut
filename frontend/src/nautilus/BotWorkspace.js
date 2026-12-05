@@ -472,7 +472,7 @@ function ChatRoomDialog({ asset, onClose, ...chatProps }) {
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const target = dialogRef.current?.querySelector('input:not([disabled])') || dialogRef.current?.querySelector('button');
+    const target = dialogRef.current?.querySelector('input:not([disabled]):not([hidden]):not([tabindex="-1"])') || dialogRef.current?.querySelector('button');
     target?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = previousOverflow;
@@ -482,7 +482,7 @@ function ChatRoomDialog({ asset, onClose, ...chatProps }) {
   const keyDown = event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); return; }
     if (event.key !== 'Tab') return;
-    const items = [...(dialogRef.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex="0"]') || [])];
+    const items = [...(dialogRef.current?.querySelectorAll('button:not([disabled]), input:not([disabled]):not([hidden]):not([tabindex="-1"]), [tabindex="0"]') || [])];
     const first = items[0], last = items[items.length - 1];
     if (!first) { event.preventDefault(); return; }
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
