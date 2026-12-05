@@ -3,6 +3,8 @@ import { deriveContractClock } from './contractClock.mjs';
 import { readRoomLayout, saveRoomLayout, currentPaperEntrySignal, shouldRevealNewEntry } from './roomLayout.mjs';
 import './nautilus.css';
 import MoveTracker from './MoveTracker';
+import RoomChatImage from './RoomChatImage';
+import { prepareRoomAttachment, pastedRoomImage } from './roomChatImages.mjs';
 import { trackerPlacement } from './moveTrackerModel.mjs';
 
 const ASSETS = {
@@ -501,7 +503,7 @@ export function RoomChatDock({ asset, messages = [], onOpenRoom, ...chatProps })
   const viewportRef = useRef(null);
   const groupRef = useRef(null);
   const recent = messages.slice(-4);
-  const signature = recent.map(message => `${message.id || ''}:${message.content || message.body || message.text || ''}`).join('|');
+  const signature = recent.map(message => `${message.id || ''}:${message.hasImage ? 'image:' : ''}${message.content || message.body || message.text || ''}`).join('|');
   useEffect(() => {
     const measure = () => {
       const width = groupRef.current?.scrollWidth || 0;
@@ -515,7 +517,7 @@ export function RoomChatDock({ asset, messages = [], onOpenRoom, ...chatProps })
     window.addEventListener('resize', measure);
     return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
   }, [signature, messages.length]);
-  const renderMessages = () => recent.map((message, index) => <span className="nw-strip-message" key={message.id || index}><b>{message.isSelf ? 'You' : message.username || message.author || 'Member'}</b><span>{String(message.content || message.body || message.text || '').slice(0, 180)}{String(message.content || message.body || message.text || '').length > 180 ? '…' : ''}</span></span>);
+  const renderMessages = () => recent.map((message, index) => <span className="nw-strip-message" key={message.id || index}><b>{message.isSelf ? 'You' : message.username || message.author || 'Member'}</b><span>{message.hasImage ? '📷 ' : ''}{String(message.content || message.body || message.text || (message.hasImage ? 'Shared image' : '')).slice(0, 180)}{String(message.content || message.body || message.text || '').length > 180 ? '…' : ''}</span></span>);
   return <>
     <button type="button" className={`nw-chat-strip ${distance > 0 ? 'nw-strip-moving' : ''} ${open ? 'is-open' : ''}`} onClick={() => onOpenRoom ? onOpenRoom(asset) : setOpen(true)} aria-label={`Open ${asset} chat room${messages.length ? `, ${messages.length} recent messages` : ', no messages yet'}`} aria-haspopup={onOpenRoom ? undefined : 'dialog'} aria-expanded={onOpenRoom ? undefined : open}>
       <span className="nw-strip-label"><Icon name="chat" size={15} /><strong>{asset} room</strong><span className="nw-room-dot" /></span>
@@ -526,12 +528,41 @@ export function RoomChatDock({ asset, messages = [], onOpenRoom, ...chatProps })
   </>;
 }
 
-function BotChat({ asset, messages = [], onSendChat, chatMode = 'community', chatStatus, currentUser }) {
+function BotChat({ asset, messages = [], onSendChat, onLoadChatImage, chatMode = 'community', chatStatus, currentUser }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const scrollRef = useRef(null);
+  const fileInput = useRef(null);
+  const attachmentVersion = useRef(0);
+  const sendLock = useRef(false);
+  const [attachment, setAttachment] = useState(null);
+  const [preparing, setPreparing] = useState(false);
   const latest = useRef(messages.length);
+  useEffect(() => () => { attachmentVersion.current++; }, []);
+  const removeAttachment = () => {
+    attachmentVersion.current++;
+    setAttachment(null); setPreparing(false);
+    if (fileInput.current) fileInput.current.value = '';
+  };
+  const attach = async file => {
+    if (!file || !onLoadChatImage || sendLock.current) return;
+    const version = ++attachmentVersion.current;
+    setPreparing(true); setAttachment(null); setError('');
+    try {
+      const next = await prepareRoomAttachment(file);
+      if (version === attachmentVersion.current) setAttachment(next);
+    } catch (err) {
+      if (version === attachmentVersion.current) setError(err.message || 'Could not prepare the image.');
+    } finally {
+      if (version === attachmentVersion.current) setPreparing(false);
+    }
+  };
+  const paste = event => {
+    if (!onLoadChatImage || sendLock.current) return;
+    const file = pastedRoomImage(event);
+    if (file) { event.preventDefault(); attach(file); }
+  };
   useEffect(() => { setDraft(''); setError(''); }, [asset]);
   useEffect(() => {
     const el = scrollRef.current;
@@ -541,20 +572,30 @@ function BotChat({ asset, messages = [], onSendChat, chatMode = 'community', cha
   const submit = async event => {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || sending || !onSendChat) return;
-    setSending(true); setError('');
-    try { const result = await onSendChat(text); if (result === false) { setError('Your message was not sent. Please try again.'); return; } setDraft(''); }
+    if ((!text && !attachment) || preparing || sendLock.current || !onSendChat) return;
+    sendLock.current = true; setSending(true); setError('');
+    try {
+      const result = await onSendChat(text, attachment || undefined);
+      if (result === false) { setError('Your message was not sent. Please try again.'); return; }
+      setDraft(''); removeAttachment();
+    }
     catch (err) { setError(err.message || 'Your message could not be sent.'); }
-    finally { setSending(false); }
+    finally { sendLock.current = false; setSending(false); }
   };
   return <section className="nw-panel nw-chat-panel" aria-label={`${asset} chat room`}>
     <div className="nw-panel-heading"><h3><Icon name="chat" size={16} />{asset} room<span className="nw-room-dot" /></h3><span className="nw-chat-status">{chatStatus || (chatMode === 'preview' ? 'Preview chat · this browser' : 'Community chat')}</span></div>
     <div className="nw-chat-messages" ref={scrollRef} role="log" aria-live="polite" aria-relevant="additions text">{messages.length ? messages.map((message, index) => {
       const author = message.username || message.author || 'Member';
       const isSelf = message.isSelf || (currentUser?.id && (message.user_id || message.authorId) === currentUser.id);
-      return <div key={message.id || index} className={`nw-chat-message ${message.system ? 'nw-system-message' : ''}`}><div className={`nw-chat-avatar ${isSelf ? 'nw-chat-avatar-self' : ''}`}>{message.system ? <Icon name="pulse" size={13} /> : author.slice(0, 1).toUpperCase()}</div><div className="nw-chat-message-body"><div><strong>{isSelf ? 'You' : author}</strong><time>{clock(message.timestamp || message.createdAt)}</time></div><p>{message.content || message.body || message.text}</p></div></div>;
+      return <div key={message.id || index} className={`nw-chat-message ${message.system ? 'nw-system-message' : ''}`}><div className={`nw-chat-avatar ${isSelf ? 'nw-chat-avatar-self' : ''}`}>{message.system ? <Icon name="pulse" size={13} /> : author.slice(0, 1).toUpperCase()}</div><div className="nw-chat-message-body"><div><strong>{isSelf ? 'You' : author}</strong><time>{clock(message.timestamp || message.createdAt)}</time></div>{(message.content || message.body || message.text) && <p>{message.content || message.body || message.text}</p>}{message.hasImage && <RoomChatImage message={message} loadImage={onLoadChatImage} />}</div></div>;
     }) : <div className="nw-chat-empty"><Icon name="chat" size={24} /><p>Watch the move. Share what you see.</p><span>Start a conversation in the {asset} room.</span></div>}</div>
-    <form className="nw-chat-composer" onSubmit={submit}><label className="nw-sr-only" htmlFor={`room-message-${asset}`}>Message the {asset} room</label><input id={`room-message-${asset}`} placeholder={`Message the ${asset} room…`} value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} autoComplete="off" disabled={!onSendChat} /><button type="submit" disabled={!draft.trim() || sending || !onSendChat} aria-label={sending ? 'Sending message' : `Send message to ${asset} room`}><Icon name="send" size={17} /></button></form>
+    {onLoadChatImage && (attachment || preparing) && <div className="nw-chat-attachment" role="status">{attachment ? <><img src={attachment.data} alt="Attachment preview" /><span>{attachment.name}<small>Ready to attach · caption optional</small></span></> : <span>Preparing screenshot…</span>}<button type="button" disabled={sending} onClick={removeAttachment} aria-label="Remove attached image">×</button></div>}
+    <form className="nw-chat-composer" onSubmit={submit}>
+      <label className="nw-sr-only" htmlFor={`room-message-${asset}`}>Message the {asset} room</label>
+      <input id={`room-message-${asset}`} placeholder={attachment ? 'Optional caption…' : `Message the ${asset} room…`} value={draft} onChange={event => setDraft(event.target.value)} onPaste={paste} maxLength={1000} autoComplete="off" disabled={!onSendChat || sending} />
+      {onLoadChatImage && <><input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden tabIndex={-1} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; attach(file); }} /><button type="button" className="nw-chat-attach-button" disabled={preparing || sending} onClick={() => fileInput.current?.click()} title="Attach or paste a screenshot" aria-label="Attach image"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5 12 20a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8" /></svg></button></>}
+      <button type="submit" disabled={(!draft.trim() && !attachment) || preparing || sending || !onSendChat} aria-label={sending ? 'Sending message' : attachment ? 'Send attached image' : `Send message to ${asset} room`}><Icon name="send" size={17} /></button>
+    </form>
     {error && <p className="nw-chat-error" role="alert">{error}</p>}
   </section>;
 }
@@ -565,7 +606,7 @@ function BotChat({ asset, messages = [], onSendChat, chatMode = 'community', cha
  */
 export default function BotWorkspace({
   asset = 'BTC', snapshot = {}, practice = {}, account, chatMessages = [], chatMode = 'community', chatStatus,
-  currentUser, onSendChat, onBuyPractice, onClosePractice, onResetPractice, onRequestFullscreen,
+  currentUser, onSendChat, onLoadChatImage, onBuyPractice, onClosePractice, onResetPractice, onRequestFullscreen,
   onInspectTrade, fullscreen = false,
 }) {
   const info = ASSETS[asset] || { name: asset, mark: asset.slice(0, 1), color: '#80cfce' };
@@ -735,7 +776,7 @@ export default function BotWorkspace({
           <div className="nw-chart-footer-tools"><span className="nw-chart-footer-status"><span className="nw-status-dot" />{snapshot.status || (mode === 'offline' ? 'Waiting for source data' : 'PAPER observation')}</span><button type="button" onClick={() => chartRef.current?.panHistory(hourlyBTC ? -3600 : -900)} title="Go back one contract" aria-label="Previous contract">‹ Earlier</button><button type="button" onClick={() => chartRef.current?.panHistory(hourlyBTC ? 3600 : 900)} title="Go forward one contract" aria-label="Next contract">Later ›</button><button type="button" onClick={() => { chartRef.current?.fitPriceScale(); }} title="Fit the chart to observed prices">Fit chart</button><button type="button" onClick={() => { chartRef.current?.toLive(); setSelectedTrade(null); }} title="Follow the newest source snapshot"><Icon name="target" size={12} />Follow</button></div>
         </div>
       </section>
-      <RoomChatDock key={asset} asset={asset} messages={chatMessages} onSendChat={onSendChat} chatMode={chatMode} chatStatus={chatStatus} currentUser={currentUser} />
+      <RoomChatDock key={asset} asset={asset} messages={chatMessages} onSendChat={onSendChat} onLoadChatImage={onLoadChatImage} chatMode={chatMode} chatStatus={chatStatus} currentUser={currentUser} />
       </div>
       <aside className="nw-sidebar" aria-label="Bot position, trades and hourly strike information">
         <div className="nw-rail-top">
