@@ -7,6 +7,7 @@ The native engine remains read-only and no route places venue orders.
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -575,6 +576,7 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
     settlements = settlement_service or NautilusSettlementService(db)
     session_notices = NautilusSessionNotices(db)
     image_workers = asyncio.Semaphore(2)
+    image_requests = deque()  # bounded, process-local abuse protection
 
     async def announce_accepted_run(document):
         try:
@@ -676,6 +678,14 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
     async def post_chat_image(asset: str, request: Request):
         member = await _member(request, db)
         asset = _asset(asset)
+        # Reserve before reading or decoding any image. This process-local cap
+        # leaves normal text chat untouched and bounds concurrent guest uploads.
+        timestamp = time.monotonic()
+        while image_requests and timestamp - image_requests[0][0] >= 60:
+            image_requests.popleft()
+        if len(image_requests) >= 30 or sum(user == member["id"] for _, user in image_requests) >= 6:
+            _error(429, "Too many image uploads. Try again in a minute.")
+        image_requests.append((timestamp, member["id"]))
         body = await _json_body(request, limit=MAX_IMAGE_REQUEST)
         if set(body) != {"image", "text"} or not isinstance(body["text"], str):
             _error(422, "Send an image and an optional caption; the server supplies the author.")
