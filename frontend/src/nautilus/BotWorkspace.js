@@ -688,6 +688,8 @@ export default function BotWorkspace({
   const native = snapshot.native;
   const latestPrice = snapshot.price ?? native?.market?.btc;
   const priceLabel = price(latestPrice);
+  const target = snapshot.contract?.target ?? native?.market?.target;
+  const distance = valid(latestPrice) && valid(target) ? latestPrice - target : null;
   const hourlyBTC = asset === 'BTC';
 
   const realizedBotNet = native?.accounting?.realized_net;
@@ -711,19 +713,21 @@ export default function BotWorkspace({
           <Icon name="menu" size={15}/><span>{sidebarOpen ? 'Hide panel' : 'Show panel'}</span>
         </button><button className={`nw-button nw-tv-button ${television ? 'is-active' : ''}`} type="button" onClick={() => setTelevision(!television)} aria-pressed={television} title="Larger type for viewing across the room"><Icon name="monitor" /><span>TV mode</span></button><button className="nw-button nw-fullscreen-button" type="button" onClick={requestFullscreen} aria-label={isFull ? 'Exit full screen' : `Open ${asset} full screen`}><Icon name={isFull ? 'collapse' : 'expand'} /><span>{isFull ? 'Exit full screen' : 'Full screen'}</span></button></div>
     </div>
-    <div className="nw-layout">
-      <div className="nw-left-column">
-      <section className="nw-panel nw-chart-panel" aria-label={`${asset} Nautilus`}>
         <div className="nw-flight-deck" aria-label={`${asset} market and contract prices`}>
-          <div className="nw-price-instrument"><span className="nw-eyebrow">{snapshot.feedIndicator === 'connected' || mode === 'live' || !valid(latestPrice) ? 'Underlying price' : 'Snapshot price'}</span><div className={`nw-market-price ${priceLabel.length > 10 ? 'nw-market-price-long' : ''}`}>{priceLabel}<span className="nw-market-pair">{asset}</span></div><div className="nw-target-value"><span>{hourlyBTC ? 'Hourly Kalshi strike' : 'Contract target'}</span><strong>{price(snapshot.contract?.target ?? native?.market?.target)}</strong></div></div>
+          <div className="nw-target-instrument"><span className="nw-eyebrow">{hourlyBTC ? 'Hourly strike' : 'To beat'}</span><strong>{price(target)}</strong></div>
+          <div className="nw-price-instrument"><span className="nw-eyebrow">{snapshot.feedIndicator === 'connected' || mode === 'live' || !valid(latestPrice) ? 'Underlying price' : 'Snapshot price'}</span><div className={`nw-market-price ${priceLabel.length > 10 ? 'nw-market-price-long' : ''}`}>{priceLabel}<span className="nw-market-pair">{asset}</span></div></div>
           <QuoteInstrument side="YES" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
           <QuoteInstrument side="NO" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
           <div className={`nw-countdown nw-clock-instrument ${valid(remaining) && remaining <= 60 && !contractClock.ended ? 'nw-clock-urgent' : ''}`}><span className="nw-eyebrow">{timeLabel}</span><strong className={closePeriod ? 'nw-clock-close' : undefined}>{clockValue}{closePeriod && <small> {closePeriod}</small>}</strong><span className="nw-clock-caption">{contractClock.ended ? 'Awaiting next contract' : hourlyBTC ? '1-hour threshold contract' : '15-minute contract'}</span></div>
+          <div className="nw-distance-instrument"><span className="nw-eyebrow">Above / below target</span><strong className={valid(distance) && distance < 0 ? 'nw-negative' : 'nw-positive'}>{valid(distance) ? (distance<0?'−':distance>0?'+':'')+price(Math.abs(distance)) : '—'}</strong></div>
           <div className="nw-net-instrument" aria-label="Realized PAPER bot net profit and loss">
             <span className="nw-eyebrow">Realized / PAPER Net</span>
             <strong className={valid(realizedBotNet) && realizedBotNet < 0 ? 'nw-negative' : 'nw-positive'}>{signedCash(realizedBotNet)}</strong>
           </div>
         </div>
+    <div className="nw-layout">
+      <div className="nw-left-column">
+      <section className="nw-panel nw-chart-panel" aria-label={`${asset} Nautilus`}>
         <div className="nw-chart-controls"><div className="nw-chart-legend"><span><i className="nw-legend-ema9" />NAEVYR <b>9</b></span><span><i className="nw-legend-ema30" />THAERYON <b>30</b></span>{!hourlyBTC && <span className="nw-route-legend"><i className="nw-legend-route" />Looking Glass</span>}</div><div className="nw-range-controls" role="group" aria-label="Chart history range">{[1, 2, 3].map(count => <button type="button" key={count} onClick={() => setSpan(count)} className={span === count ? 'is-active' : ''} aria-pressed={span === count} title={`${count} contract${count > 1 ? 's' : ''} · ${count * (hourlyBTC ? 60 : 15)} minutes`}>{count}<span>{count === 1 ? ' contract' : ' contracts'}</span></button>)}</div></div>
         <NautilusCanvas native={native} span={span} television={television} asset={asset} mode={mode} onSelectTrade={inspectTrade} onLookingGlassInfo={setLookingGlassInfo} chartRef={chartRef} />
         <div className="nw-chart-footer">
