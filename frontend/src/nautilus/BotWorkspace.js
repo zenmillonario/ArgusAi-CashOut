@@ -747,13 +747,6 @@ export default function BotWorkspace({
           active={Boolean(entryNotice)} onToggle={() => toggleCard('position')}>
           <CurrentPosition snapshot={snapshot} />
         </RailCard>
-        <RailCard label="Realized / PAPER Net" expanded={layout.cards.net}
-          onToggle={() => toggleCard('net')}>
-          <div className="nw-rail-net-value">
-            <strong className={valid(realizedBotNet) && realizedBotNet < 0 ? 'nw-negative' : 'nw-positive'}>{signedCash(realizedBotNet)}</strong>
-            <small>Completed PAPER results · not your practice balance</small>
-          </div>
-        </RailCard>
         <RailCard label="Past Bot Trades" expanded={layout.cards.trades}
           onToggle={() => toggleCard('trades')}>
           <BotTrades trades={snapshot.trades} selectedTrade={selectedTrade} onInspectTrade={inspectTrade} />
