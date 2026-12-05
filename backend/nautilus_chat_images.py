@@ -11,7 +11,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 MAX_INPUT = 1024 * 1024
 MAX_OUTPUT = 640 * 1024
 MAX_IMAGE_REQUEST = 4 * ((MAX_INPUT + 2) // 3) + 8192
-MAX_PIXELS = 12_000_000
+MAX_PIXELS = 4_000_000
 MAX_SIDE = 1920
 MIMES = {"data:image/png;base64,": "PNG", "data:image/jpeg;base64,": "JPEG",
          "data:image/webp;base64,": "WEBP"}
