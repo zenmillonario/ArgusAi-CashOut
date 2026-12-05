@@ -22,6 +22,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [clockTick, setClockTick] = useState(Date.now());
   const [ledger, setLedger] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [attachmentRoom, setAttachmentRoom] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -38,12 +39,13 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const request = useCallback(async (path, options = {}) => {
     const controller = new AbortController();
     const cancel = () => controller.abort();
-    const upstream = options.signal;
+    const { timeoutMs = 8000, ...fetchOptions } = options;
+    const upstream = fetchOptions.signal;
     if (upstream?.aborted) controller.abort();
     else upstream?.addEventListener('abort', cancel, { once: true });
-    const timeout = setTimeout(cancel, 8000);
+    const timeout = setTimeout(cancel, timeoutMs);
     try {
-      const response = await fetch(`${apiBase}/nautilus${path}`, { ...options, signal: controller.signal, headers: headers(), cache: 'no-store' });
+      const response = await fetch(`${apiBase}/nautilus${path}`, { ...fetchOptions, signal: controller.signal, headers: headers(), cache: 'no-store' });
       const body = await response.json().catch(() => null);
       if (!response.ok) throw new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status}).`);
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('The server response was incomplete. Refresh and try again.');
@@ -53,6 +55,23 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
       upstream?.removeEventListener('abort', cancel);
     }
   }, [apiBase, headers]);
+  const loadChatImage = useCallback(async (messageId, signal) => {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
+    const timeout = setTimeout(abort, 20000);
+    try {
+      const response = await fetch(`${apiBase}/nautilus/chat/${encodeURIComponent(asset)}/image/${encodeURIComponent(messageId)}`,
+        { headers: headers(), signal: controller.signal, cache: 'no-store' });
+      if (!response.ok || response.headers.get('content-type') !== 'image/webp') throw new Error('Image unavailable.');
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 640 * 1024) throw new Error('Image unavailable.');
+      return blob;
+    } finally {
+      clearTimeout(timeout); signal?.removeEventListener('abort', abort);
+    }
+  }, [apiBase, asset, headers]);
   const acceptLedger = useCallback(result => setLedger(previous => preferNewerPracticeLedger(previous, result)), []);
   const refreshAccount = useCallback(async () => acceptLedger(await request('/practice')), [request, acceptLedger]);
 
@@ -87,9 +106,9 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     }, 15000, { onError: error => setError(error.message) });
   }, [hasPracticePositions, request, acceptLedger]);
   useEffect(() => {
-    setMessages([]);
+    setMessages([]); setAttachmentRoom(null);
     return startVisiblePolling(async signal => {
-      try { const result = await request(`/chat/${asset}`, { signal }); if (!signal.aborted) setMessages(result.messages || []); }
+      try { const result = await request(`/chat/${asset}`, { signal }); if (!signal.aborted) { setMessages(result.messages || []); setAttachmentRoom(result.imageAttachments === true ? asset : null); } }
       catch (e) { if (!signal.aborted) setError(e.message); }
     }, 5000);
   }, [asset, request]);
@@ -148,10 +167,11 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
       onBuyPractice={values => command('buy', values)}
       onClosePractice={positionId => command('close', { positionId })}
       onResetPractice={() => command('reset', {})}
-      onSendChat={async text => {
+      onLoadChatImage={attachmentRoom === asset ? loadChatImage : undefined}
+      onSendChat={async (text, attachment) => {
         const room = asset, user = currentUser.id;
         try {
-          const result = await request(`/chat/${room}`, { method: 'POST', body: JSON.stringify({ text }) });
+          const result = await request(`/chat/${room}${attachment ? '/image' : ''}`, { method: 'POST', body: JSON.stringify(attachment ? { text, image: attachment.data } : { text }), timeoutMs: attachment ? 30000 : 8000 });
           if (activeRoom.current === room && activeUser.current === user) setMessages(old => old.some(message => message.id === result.message.id) ? old : [...old, result.message]);
           return true;
         } catch (e) { if (activeRoom.current === room && activeUser.current === user) setError(e.message); return false; }
