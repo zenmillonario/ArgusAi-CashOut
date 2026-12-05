@@ -15,7 +15,7 @@ function NavIcon({ name }) {
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.profile}</svg>;
 }
 
-export default function AppNavigation({ activeTab, onSelect, lastRoom = 'bot-BTC', unread = 0, currentUser, level = 1,
+export default function AppNavigation({ activeTab, onSelect, lastRoom = 'bot-BTC15M', unread = 0, currentUser, level = 1,
   isDarkTheme = true, onToggleTheme, onLogout, connectionLabel = '' }) {
   const section = activeTab === 'admin' ? 'admin' : appSection(activeTab);
   const name = currentUser?.screen_name || currentUser?.real_name || currentUser?.username || 'Member';
