@@ -129,7 +129,7 @@ function App() {
   const [communityMembers, setCommunityMembers] = useState([]);
   const [memberDirectoryError, setMemberDirectoryError] = useState('');
   const [showAdminPanel, setShowAdminPanel] = useState(false);
-  const [activeTab, setActiveTab] = useState(() => readStockAlertLink(window.location.search) ? 'stocks' : signupPlanIntent(window.location.search) || billingReturnIntent(window.location.search) ? 'profile' : 'bot-BTC');
+  const [activeTab, setActiveTab] = useState(() => readStockAlertLink(window.location.search) ? 'stocks' : signupPlanIntent(window.location.search) || billingReturnIntent(window.location.search) ? 'profile' : 'bot-BTC15M');
   const [userTrades, setUserTrades] = useState([]);
   const [userPerformance, setUserPerformance] = useState(null);
   const [openPositions, setOpenPositions] = useState([]);
@@ -232,7 +232,7 @@ function App() {
   const [communityError, setCommunityError] = useState('');
   const [winComposerOpen, setWinComposerOpen] = useState(false);
   const [composerFocus, setComposerFocus] = useState(0);
-  const lastTradingRoom = useRef('bot-BTC');
+  const lastTradingRoom = useRef('bot-BTC15M');
   if (activeTab.startsWith('bot-') || activeTab === 'stocks') lastTradingRoom.current = activeTab;
   const section = appSection(activeTab);
   const [onlineUsers, setOnlineUsers] = useState([]);
@@ -1177,7 +1177,7 @@ function App() {
         setCurrentUser(response.data);
         setShowLogin(false);
         setLoginForm({ username: '', email: '', password: '', real_name: '', membership_plan: selectedPlan?.registrationLabel || '' });
-        if (registering) setActiveTab('bot-BTC');
+        if (registering) setActiveTab('bot-BTC15M');
         else if (billingPlanId || openBillingOnLogin) setActiveTab('profile');
         const sessionData = {
           ...response.data, rememberMe, sessionCreated: new Date().toISOString(),

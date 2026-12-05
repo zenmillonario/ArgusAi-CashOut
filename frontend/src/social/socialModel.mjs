@@ -13,8 +13,8 @@ export function appSection(tab) {
   if (['notifications', 'achievements'].includes(tab)) return tab;
   return 'profile';
 }
-export function primaryDestination(section, lastRoom = 'bot-BTC') {
-  if (section === 'trading') return lastRoom === 'stocks' || /^bot-(BTC|ETH|SOL|XRP|DOGE)$/.test(lastRoom) ? lastRoom : 'bot-BTC';
+export function primaryDestination(section, lastRoom = 'bot-BTC15M') {
+  if (section === 'trading') return lastRoom === 'stocks' || /^bot-(BTC15M|BTC|ETH|SOL|XRP)$/.test(lastRoom) ? lastRoom : 'bot-BTC15M';
   return section === 'community' ? 'chat' : section;
 }
 export function unreadCount(notifications) {
