@@ -22,6 +22,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [clockTick, setClockTick] = useState(Date.now());
   const [ledger, setLedger] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [attachmentRoom, setAttachmentRoom] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -105,9 +106,9 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     }, 15000, { onError: error => setError(error.message) });
   }, [hasPracticePositions, request, acceptLedger]);
   useEffect(() => {
-    setMessages([]);
+    setMessages([]); setAttachmentRoom(null);
     return startVisiblePolling(async signal => {
-      try { const result = await request(`/chat/${asset}`, { signal }); if (!signal.aborted) setMessages(result.messages || []); }
+      try { const result = await request(`/chat/${asset}`, { signal }); if (!signal.aborted) { setMessages(result.messages || []); setAttachmentRoom(result.imageAttachments === true ? asset : null); } }
       catch (e) { if (!signal.aborted) setError(e.message); }
     }, 5000);
   }, [asset, request]);
@@ -166,7 +167,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
       onBuyPractice={values => command('buy', values)}
       onClosePractice={positionId => command('close', { positionId })}
       onResetPractice={() => command('reset', {})}
-      onLoadChatImage={loadChatImage}
+      onLoadChatImage={attachmentRoom === asset ? loadChatImage : undefined}
       onSendChat={async (text, attachment) => {
         const room = asset, user = currentUser.id;
         try {
