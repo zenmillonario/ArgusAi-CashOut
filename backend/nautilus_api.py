@@ -6,6 +6,7 @@ The native engine remains read-only and no route places venue orders.
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -19,8 +20,10 @@ import time
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import Response
 
 try:
+    from .nautilus_chat_images import prepare_room_image, RoomImageError, MAX_IMAGE_REQUEST
     from .nautilus_storage import storage_update
     from .membership import active_membership, MEMBERSHIP_REQUIRED
     from .kalshi_settlements import NautilusSettlementService
@@ -30,6 +33,7 @@ try:
         reset_account, to_money_units,
     )
 except ImportError:  # Existing deployment imports server.py as a top-level module.
+    from nautilus_chat_images import prepare_room_image, RoomImageError, MAX_IMAGE_REQUEST
     from nautilus_storage import storage_update
     from membership import active_membership, MEMBERSHIP_REQUIRED
     from kalshi_settlements import NautilusSettlementService
@@ -494,7 +498,22 @@ def clean_chat_text(value, maximum=1000):
 
 
 def _chat_view(document):
-    return {key: document[key] for key in ("id", "author", "content", "createdAt", "isAdmin")}
+    view = {key: document[key] for key in ("id", "author", "content", "createdAt", "isAdmin")}
+    if document.get("kind") == "ROOM_IMAGE":
+        view["hasImage"] = True
+    return view
+
+
+def _chat_document(asset, member, content):
+    name = str(member.get("screen_name") or member.get("username") or "Member")[:80]
+    try:
+        name = clean_chat_text(name, 80)
+    except HTTPException:
+        name = "Member"
+    message_id = str(uuid4())
+    return {"_id": message_id, "id": message_id, "asset": asset, "authorId": member["id"],
+            "author": name, "content": content, "createdAt": _iso(time.time()),
+            "isAdmin": member.get("is_admin") is True or member.get("role") == "admin"}
 
 
 def _account_view(document):
@@ -555,6 +574,7 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
     router = APIRouter(prefix="/api/nautilus", tags=["Nautilus PAPER"])
     settlements = settlement_service or NautilusSettlementService(db)
     session_notices = NautilusSessionNotices(db)
+    image_workers = asyncio.Semaphore(2)
 
     async def announce_accepted_run(document):
         try:
@@ -636,7 +656,7 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
     async def get_chat(asset: str, request: Request):
         await _member(request, db)
         asset = _asset(asset)
-        cursor = db.nautilus_chat.find({"asset": asset}).sort("createdAt", -1).limit(50)
+        cursor = db.nautilus_chat.find({"asset": asset}, {"imageBytes": 0}).sort("createdAt", -1).limit(50)
         documents = await cursor.to_list(length=50)
         return {"messages": [_chat_view(document) for document in reversed(documents)]}
 
@@ -648,14 +668,48 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
         if set(body) != {"text"}:
             _error(422, "Send only the chat text; the server supplies the author.")
         content = clean_chat_text(body["text"])
-        name = str(member.get("screen_name") or member.get("username") or "Member")[:80]
-        try:
-            name = clean_chat_text(name, 80)
-        except HTTPException:
-            name = "Member"
-        document = {"_id": str(uuid4()), "id": str(uuid4()), "asset": asset, "authorId": member["id"], "author": name, "content": content, "createdAt": _iso(time.time()), "isAdmin": member.get("is_admin") is True or member.get("role") == "admin"}
+        document = _chat_document(asset, member, content)
         await db.nautilus_chat.insert_one(document)
         return {"message": _chat_view(document)}
+
+    @router.post("/chat/{asset}/image")
+    async def post_chat_image(asset: str, request: Request):
+        member = await _member(request, db)
+        asset = _asset(asset)
+        body = await _json_body(request, limit=MAX_IMAGE_REQUEST)
+        if set(body) != {"image", "text"} or not isinstance(body["text"], str):
+            _error(422, "Send an image and an optional caption; the server supplies the author.")
+        caption = clean_chat_text(body["text"]) if body["text"].strip() else ""
+        if len(body["text"]) > 1000:
+            _error(422, "Chat text must contain at most 1000 characters.")
+        if image_workers.locked():
+            _error(503, "Image processing is busy. Please try again.")
+        try:
+            async with image_workers:
+                picture = await asyncio.to_thread(prepare_room_image, body["image"])
+        except RoomImageError as exc:
+            _error(422, str(exc))
+        # Membership may have expired or the session may have changed while decoding.
+        member = await _member(request, db)
+        document = _chat_document(asset, member, caption)
+        document.update({"kind": "ROOM_IMAGE", "imageBytes": picture})
+        await db.nautilus_chat.insert_one(document)
+        return {"message": _chat_view(document)}
+
+    @router.get("/chat/{asset}/image/{message_id}")
+    async def get_chat_image(asset: str, message_id: str, request: Request):
+        await _member(request, db)
+        asset = _asset(asset)
+        if not re.fullmatch(r"[a-f0-9-]{36}", message_id):
+            _error(404, "Image not found.")
+        document = await db.nautilus_chat.find_one(
+            {"_id": message_id, "asset": asset, "kind": "ROOM_IMAGE"})
+        picture = document.get("imageBytes") if document else None
+        if not isinstance(picture, bytes) or not picture:
+            _error(404, "Image not found.")
+        return Response(content=picture, media_type="image/webp",
+                        headers={"Cache-Control": "private, no-store",
+                                 "X-Content-Type-Options": "nosniff"})
 
     @router.get("/practice")
     async def get_practice(request: Request):
