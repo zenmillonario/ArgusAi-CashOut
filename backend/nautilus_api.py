@@ -272,7 +272,8 @@ def sanitize_snapshot(packet, asset, now=None):
                                       "0.0.11.37_BTC1H_ORBIT_STRIKE_PAPER",
                                       "0.0.11.38_BTC1H_VALUE_BAND_PAPER",
                                       "0.0.11.42_BTC1H_ADAPTIVE_RANGE_PAPER",
-                                      "0.0.11.43_BTC1H_ADAPTIVE_RUNNER_PAPER"))
+                                      "0.0.11.43_BTC1H_ADAPTIVE_RUNNER_PAPER",
+                                      "0.0.11.48_BTC1H_RANGE_REGIME_PAPER"))
     hourly_btc = asset == "BTC" and version in hourly_btc_versions
     allowed_15m_versions = frozenset((
         "0.0.11.33_15M_EDGE_FADE_PAPER",
@@ -425,7 +426,8 @@ def trusted_quote(document, asset, contract_id, side, action, now=None):
                                                          "0.0.11.37_BTC1H_ORBIT_STRIKE_PAPER",
                                                          "0.0.11.38_BTC1H_VALUE_BAND_PAPER",
                                                          "0.0.11.42_BTC1H_ADAPTIVE_RANGE_PAPER",
-                                                         "0.0.11.43_BTC1H_ADAPTIVE_RUNNER_PAPER")
+                                                         "0.0.11.43_BTC1H_ADAPTIVE_RUNNER_PAPER",
+                                                         "0.0.11.48_BTC1H_RANGE_REGIME_PAPER")
     contract_prefix = ("KXBTCD-" if hourly_btc else "KXBTC15M-" if asset == "BTC15M"
                        else "KX" + asset + "15M-")
     if not isinstance(contract_id, str) or not contract_id.startswith(contract_prefix) or any(value != contract_id for value in (market.get("ticker"), quote.get("ticker"), verified.get("ticker"))):
