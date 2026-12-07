@@ -9,6 +9,9 @@ export default function BotTabs({ activeTab, onSelect }) {
   return <nav className="cashout-bot-tabs cashout-bot-tabs-compact" aria-label="Trading bot rooms">
     <div className="cashout-tabs-caption"><span className="cashout-tabs-orbit" />ROOMS</div>
     <div className="cashout-tab-scroll" role="tablist" aria-label="Stocks and bot rooms">
+      <button type="button" role="tab" aria-selected={activeTab === 'bot-FLEET'} aria-controls="cashout-bot-room" id="tab-bot-FLEET" className={`cashout-asset-tab ${activeTab === 'bot-FLEET' ? 'active' : ''}`} onClick={() => onSelect('bot-FLEET')}>
+        <span className="cashout-asset-symbol" aria-hidden="true">▦</span><span>Fleet<small>4 × 15m</small></span>
+      </button>
       {ROOM_ORDER.map(asset => <button type="button" key={asset} role="tab" aria-selected={activeTab === `bot-${asset}`} aria-controls="cashout-bot-room" id={`tab-bot-${asset}`} className={`cashout-asset-tab ${activeTab === `bot-${asset}` ? 'active' : ''}`} onClick={() => onSelect(`bot-${asset}`)}>
         <span className={`cashout-asset-symbol asset-${asset.toLowerCase()}`}>{SYMBOLS[asset]}</span><span>{asset === "BTC" ? "BTC 1H" : asset === "BTC15M" ? "BTC 15m" : asset + " 15m"}<small>{asset === "BTC" ? "Hourly PAPER" : "15-minute PAPER"}</small></span>
       </button>)}
