@@ -50,7 +50,12 @@ export function startVisiblePolling(task, intervalMs, {
   };
 }
 
+// Fleet is a view, never a publisher, chat, practice or execution asset.
+export const FLEET_ASSETS = Object.freeze(['BTC15M', 'ETH', 'SOL', 'XRP']);
+export const roomPollingInterval = activeAsset => activeAsset === 'FLEET' ? 6000 : 3000;
+
 export function roomAssetsToPoll(activeAsset, positions = [], supportedAssets = []) {
+  if (activeAsset === 'FLEET') return FLEET_ASSETS.filter(asset => supportedAssets.includes(asset));
   return [...new Set([activeAsset, ...positions.filter(position => position.quantity > 0).map(position => position.asset)])]
     .filter(asset => supportedAssets.includes(asset));
 }
