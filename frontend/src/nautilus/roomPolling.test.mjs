@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { preferNewerPracticeLedger, roomAssetsToPoll, startVisiblePolling } from './roomPolling.mjs';
+import { FLEET_ASSETS, preferNewerPracticeLedger, roomAssetsToPoll, roomPollingInterval, startVisiblePolling } from './roomPolling.mjs';
 
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 function environment(initial = 'visible') {
@@ -101,4 +101,12 @@ test('an ordinary network failure retries only on the configured interval', asyn
   await flush();
   assert.equal(calls, 2);
   stop();
+});
+
+test('Fleet polls exactly the four supported 15-minute rooms, never FLEET or BTC hourly', () => {
+  const supported = ['BTC', 'BTC15M', 'ETH', 'SOL', 'XRP', 'DOGE', 'FLEET'];
+  assert.deepEqual(roomAssetsToPoll('FLEET', [{ asset: 'BTC', quantity: 3 }], supported), FLEET_ASSETS);
+  assert.deepEqual(roomAssetsToPoll('FLEET', [], ['BTC', 'SOL', 'XRP']), ['SOL', 'XRP']);
+  assert.equal(roomPollingInterval('FLEET'), 6000);
+  assert.equal(roomPollingInterval('BTC15M'), 3000);
 });
