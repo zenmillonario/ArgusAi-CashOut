@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import BotWorkspace from './BotWorkspace';
+import BotWorkspace, { FleetWorkspace } from './BotWorkspace';
 import { adaptNativeSnapshot, accountMarks, BOT_ASSETS } from './snapshotAdapter';
 import { calculateAccountSummary, practiceTradeHistory, quotePurchase } from './practiceEngine';
-import { preferNewerPracticeLedger, roomAssetsToPoll, startVisiblePolling } from './roomPolling.mjs';
+import { preferNewerPracticeLedger, roomAssetsToPoll, roomPollingInterval, startVisiblePolling } from './roomPolling.mjs';
 
 // Only transient read failures are quiet; explicit user writes are never retried.
 function isTransientReadError(error) {
@@ -37,6 +37,8 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [busy, setBusy] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const isFleet = asset === 'FLEET';
+  const pollInterval = roomPollingInterval(asset);
   const polledAssetKey = roomAssetsToPoll(asset, ledger?.account?.positions, BOT_ASSETS).join(',');
   const polledAssets = useMemo(() => polledAssetKey.split(',').filter(Boolean), [polledAssetKey]);
   const hasPracticeAccount = Boolean(ledger?.account);
@@ -111,6 +113,20 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   }, []);
   useEffect(() => {
     return startVisiblePolling(async signal => {
+      if (isFleet) {
+        // A slow feed must not delay the other three chart updates.
+        await Promise.allSettled(polledAssets.map(async symbol => {
+          try {
+            const result = await request(`/bots/${symbol}`, { signal });
+            if (!signal.aborted) setFeeds(previous => ({ ...previous, [symbol]: result }));
+          } catch (error) {
+            if (!signal.aborted) setFeeds(previous => ({ ...previous, [symbol]: {
+              snapshot: previous[symbol]?.snapshot || null, receivedAt: previous[symbol]?.receivedAt, state: 'offline'
+            } }));
+          }
+        }));
+        return;
+      }
       const results = await Promise.allSettled(polledAssets.map(async symbol => {
         const result = await request(`/bots/${symbol}`, { signal });
         return [symbol, result];
@@ -124,8 +140,8 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
         }
         return next;
       });
-    }, 3000);
-  }, [request, polledAssets]);
+    }, pollInterval);
+  }, [request, polledAssets, pollInterval, isFleet]);
   useEffect(() => {
     // Retry initial loading until an account arrives, then poll only while
     // open practice positions require it. Preserve the last confirmed ledger.
@@ -139,6 +155,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   }, [hasPracticeAccount, hasPracticePositions, request, acceptLedger]);
   useEffect(() => {
     setMessages([]); setAttachmentRoom(null); setChatError('');
+    if (isFleet) return undefined;
     return startVisiblePolling(async signal => {
       const result = await request(`/chat/${asset}`, { signal });
       if (!signal.aborted) {
@@ -149,7 +166,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     }, 5000, {
       onError: error => { if (!isTransientReadError(error)) setChatError(error.message); }
     });
-  }, [asset, request]);
+  }, [asset, request, isFleet]);
   useEffect(() => {
     if (!expanded) return undefined;
     const previousOverflow = document.body.style.overflow;
@@ -190,6 +207,10 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     try { return [symbol, adaptNativeSnapshot(feed.snapshot, symbol, { state: feed.state || 'offline', receivedAt: feed.receivedAt, now: Date.now() / 1000 })]; }
     catch (_) { return [symbol, adaptNativeSnapshot(null, symbol)]; }
   })), [feeds, clockTick]);
+  if (isFleet) return <section id="cashout-bot-room" role="tabpanel" aria-labelledby="tab-bot-FLEET" ref={root} className={`cashout-room-shell ${expanded ? 'cashout-room-expanded' : ''}`}>
+    {error && <div className="cashout-room-notice" role="status">{error}<button onClick={() => setError('')} aria-label="Dismiss status">×</button></div>}
+    <FleetWorkspace snapshots={snapshots} now={clockTick} fullscreen={fullscreen || expanded} onRequestFullscreen={toggleFullscreen} />
+  </section>;
   const account = ledger?.account;
   const summary = account ? calculateAccountSummary(account, accountMarks(account, snapshots)) : {};
   const snapshot = snapshots[asset] || adaptNativeSnapshot(null, asset);
