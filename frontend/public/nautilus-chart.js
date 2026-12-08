@@ -4,6 +4,39 @@
 // A full day of 15-minute contracts covers the 18-hour chart viewport and
 // keeps the start of an ordinary six-hour PAPER run inspectable.
 const NAUTILUS_RESONANCE_ARCHIVE_LIMIT=96;
+function mergeObservedChartHistory(previous,incoming) {
+  // Display only. Never alter the adapter's executable quote or practice ledger.
+  const sameRun=(a,b)=>a?.mode==='PAPER_ONLY'&&b?.mode==='PAPER_ONLY'&&
+    a.readonly===true&&b.readonly===true&&typeof a.run?.run_id==='string'&&a.run.run_id.length>0&&
+    a.run.run_id===b.run?.run_id&&typeof a.asset?.symbol==='string'&&a.asset.symbol===b.asset?.symbol&&
+    typeof a.application?.engine_version==='string'&&a.application.engine_version===b.application?.engine_version&&
+    Number.isFinite(a.server_now)&&Number.isFinite(b.server_now)&&b.server_now>=a.server_now;
+  const valid=bar=>bar&&Number.isFinite(bar.time)&&bar.time%60===0&&
+    [bar.open,bar.high,bar.low,bar.close].every(Number.isFinite)&&bar.low>0&&
+    bar.low<=Math.min(bar.open,bar.close)&&bar.high>=Math.max(bar.open,bar.close);
+  if(!sameRun(previous,incoming)||!Array.isArray(incoming.candles)||!Array.isArray(previous.candles))return incoming;
+  if(incoming.run?.review===true||incoming.run?.stopped===true)return incoming;
+  const minute=Math.floor(incoming.server_now/60)*60;
+  const cutoff=minute-720*60;
+  const old=new Map(previous.candles.filter(b=>valid(b)&&b.time>=cutoff&&b.time<=minute).map(b=>[b.time,b]));
+  const current=new Map(incoming.candles.filter(b=>valid(b)&&b.time<=minute).map(b=>[b.time,b]));
+  const retained=new Set();
+  for(const [time,b] of old){
+    const existing=current.get(time);
+    if(existing?.complete===true)continue;
+    if(existing&&b.complete!==true)continue;
+    // A previously observed incomplete candle remains sampled. It never
+    // becomes a certified minute just because a later packet omits it.
+    current.set(time,b.complete===true?b:{...b,complete:false,quality:'sampled'});
+    if(b.complete===true)retained.add(time);
+  }
+  const candles=[...current.values()].sort((a,b)=>a.time-b.time);
+  const byTime=new Map((Array.isArray(incoming.emas)?incoming.emas:[]).filter(e=>e&&Number.isFinite(e.time)).map(e=>[e.time,e]));
+  for(const e of Array.isArray(previous.emas)?previous.emas:[]){
+    if(e&&retained.has(e.time)&&e.basis==='COMPLETED'&&!byTime.has(e.time))byTime.set(e.time,e);
+  }
+  return {...incoming,candles,emas:[...byTime.values()].sort((a,b)=>a.time-b.time)};
+}
 class NautilusChart {
   static BUILD_ID='0.0.8.4';
   static DISPLAY_REVISION='CASHOUT_NAUTILUS_COCKPIT_20261127';
@@ -183,6 +216,7 @@ class NautilusChart {
     }
   }
   setData(data){
+    data=mergeObservedChartHistory(this.data,data);
     const runKey=this.runKey(data);
     if(runKey===null||(this.forecastRunKey!==null&&this.forecastRunKey!==runKey)){
       this.forecastArchive.clear();this.featuredArchive.clear();this.lastFeaturedForecast=null;
@@ -1425,13 +1459,15 @@ class NautilusChart {
     this.drawTradeMarkers(bars,from);
     c.restore();
     if(bars.some(b=>b.quality==='sampled')){
-      this.text('Dashed BTC candles = OBSERVED PARTIAL TICKS · not certified · not trading EMA',
+      this.text('Dashed candles = OBSERVED PARTIAL TICKS · not certified · not trading EMA',
         this.left+8,this.top+10,'#e4bf81',9);
     }
     if(gapGuides.some(g=>g.points.some(p=>p.time>=from&&p.time<=this.end))){
       this.text('Dashed EMA after source gap = display estimate, not trading EMA',
         this.left+8,this.top+23,'#b7a487',9);
     }
+    const missingMinutes=bars.slice(1).reduce((n,b,i)=>n+Math.max(0,Math.round((b.time-bars[i].time)/60)-1),0);
+    if(missingMinutes>0)this.text('SOURCE GAPS: '+missingMinutes+' missing minute(s) · awaiting verified history',this.left+8,this.top+36,'#e4bf81',9);
     if(!autoRange)this.text('No recorded candles in this window · Return to Live →',this.left+this.historyW/2,this.top+(this.mainBottom-this.top)/2,'#829daa',12,'center');
     this.drawLookingGlass(scenarios,guide);
     // One far-right axis and one current-price badge. No labels or boxes are
