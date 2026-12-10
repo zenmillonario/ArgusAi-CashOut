@@ -73,6 +73,29 @@ test('unknown strike and contract stay unknown; stale helper keeps honest labels
   assert.equal(adaptChartHelper(packet, 'BTC15M', at + 16).mode, 'helper-stale');
 });
 
+test('sampled current candle advances only the display clone and never completed history', () => {
+  const packet = helper();
+  packet.snapshot.candles[0].complete = true;
+  packet.snapshot.history = { ema30_ready: true };
+  packet.snapshot.market.e9 = 50080; packet.snapshot.market.e30 = 50070;
+  packet.snapshot.observed_candle = { time: at, open: 50100, high: 50100, low: 50100, close: 50100,
+    complete: false, quality: 'sampled', source: 'COINBASE_PUBLIC_TICK_SAMPLES',
+    known_at: at, first_tick_at: at, last_tick_at: at, sample_count: 1 };
+  const before = clone(packet);
+  const view = adaptChartHelper(packet, 'BTC15M', at);
+  assert.equal(view.native.candles.length, 2);
+  assert.equal(view.native.candles.at(-1).complete, false);
+  assert.equal(view.native.candles.at(-1).quality, 'sampled');
+  assert.equal(view.native.emas.at(-1).basis, 'FORMING_ESTIMATE');
+  assert.deepEqual(packet, before);
+  assert.equal(packet.snapshot.candles.length, 1);
+  for (const mutate of [p => { p.complete = true; }, p => { p.known_at = at + 1; },
+    p => { p.last_tick_at = at + 1; }, p => { p.close = 50101; }, p => { p.time = at - 60; }]) {
+    const bad = clone(packet); mutate(bad.snapshot.observed_candle);
+    assert.equal(adaptChartHelper(bad, 'BTC15M', at).native.candles.length, 1);
+  }
+});
+
 test('history deltas merge only the exact helper generation and history version', () => {
   const original = helper();
   const delta = helper(); delta.history_unchanged = true;

@@ -115,6 +115,26 @@ def ema_history(candles):
     return emas, contiguous
 
 
+def observed_candle(previous, price, stamp, received):
+    """A display-only partial bar from actual visible-view ticker samples.
+
+    Its open/high/low are sampled observations, not a claimed exchange minute
+    OHLC. This row never enters completed REST history or model references.
+    """
+    bucket = math.floor(stamp / 60) * 60
+    if bucket != math.floor(received / 60) * 60:
+        return None
+    if previous and previous['time'] == bucket:
+        if stamp == previous['last_tick_at']:
+            return previous  # A repeated source tick is not a new sample.
+        return dict(previous, high=max(previous['high'], price), low=min(previous['low'], price),
+                    close=price, known_at=received, last_tick_at=stamp,
+                    sample_count=previous['sample_count']+1)
+    return dict(time=bucket, open=price, high=price, low=price, close=price,
+                complete=False, quality='sampled', source='COINBASE_PUBLIC_TICK_SAMPLES',
+                known_at=received, first_tick_at=stamp, last_tick_at=stamp, sample_count=1)
+
+
 def choose_market(payload, asset, now, spot):
     """Select an actually listed current contract for display, never a signal."""
     _, series, duration = ROOMS[asset]
@@ -253,7 +273,7 @@ class ChartHelper:
         self.generation = uuid4().hex[:12]
         self.leases = {}
         self.products = {name: dict(lock=asyncio.Lock(), ticker_at=-math.inf, history_at=-math.inf,
-                                   price=None, source_ts=None, candles=[], scale=None, errors={})
+                                   price=None, source_ts=None, candles=[], scale=None, errors={}, observed_candle=None)
                          for name in {value[0] for value in ROOMS.values()}}
         self.rooms = {asset: dict(lock=asyncio.Lock(), discovery_at=-math.inf, book_at=-math.inf,
                                  market=None, book=None, targets=[], quotes=[], errors={}) for asset in ROOMS}
@@ -286,11 +306,19 @@ class ChartHelper:
         cache = self.products[product]
         async with cache['lock']:
             now = self.clock()
+            if cache['observed_candle'] and cache['observed_candle']['time'] != math.floor(now/60)*60:
+                cache['observed_candle'] = None
             tasks = []
             if now - cache['ticker_at'] >= POLL_SECONDS:
                 cache['ticker_at'] = now
                 tasks.append(('spot', self.provider.ticker(product)))
-            if now - cache['history_at'] >= HISTORY_SECONDS:
+            # Refresh once when a new completed minute becomes observable,
+            # instead of letting the initial request's phase delay every bar.
+            # A failed history read still has a full 60-second retry backoff.
+            new_minute = (math.isfinite(cache['history_at'])
+                          and math.floor(now/60) > math.floor(cache['history_at']/60))
+            if (now - cache['history_at'] >= HISTORY_SECONDS
+                    or (new_minute and not cache['errors'].get('candles'))):
                 cache['history_at'] = now
                 tasks.append(('candles', self.provider.candles(product, now)))
             results = await asyncio.gather(*(task for _, task in tasks), return_exceptions=True)
@@ -305,7 +333,10 @@ class ChartHelper:
                             raise ValueError('INVALID_TICKER')
                         if cache['source_ts'] is not None and stamp < cache['source_ts']:
                             raise ValueError('OUT_OF_ORDER_TICKER')
+                        if stamp == cache['source_ts'] and price != cache['price']:
+                            raise ValueError('CONFLICTING_TICKER')
                         cache['price'], cache['source_ts'] = price, stamp
+                        cache['observed_candle'] = observed_candle(cache['observed_candle'], price, stamp, received)
                     else:
                         candles = parse_candles(result, received)
                         if not candles:
@@ -429,6 +460,8 @@ class ChartHelper:
                        actual_spot=spot, actual_target=target),
             market=dict(ticker=ticker, btc=spot, close_ts=close, time=source, fresh=fresh, target=target, e9=e9, e30=e30),
             quote=quote_data, candles=deepcopy(candles), emas=emas, targets=deepcopy(room['targets']),
+            observed_candle=deepcopy(product['observed_candle']) if product['observed_candle']
+                and product['observed_candle']['time'] == math.floor(now/60)*60 else None,
             quotes=deepcopy(room['quotes']), positions=[], trades=[], commands=[], feed=[], accounting={},
             clock=dict(verified=False, estimated=bool(market), close_ts=close,
                        valid_until=now+POLL_SECONDS if market else None, status='LISTED CONTRACT TIME · LOCAL DISPLAY ESTIMATE'),

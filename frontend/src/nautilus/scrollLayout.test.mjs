@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
 const read = async relative => readFile(new URL(relative, import.meta.url), 'utf8');
 
 test('student-voted chart and room ticker form the left column; optional dock stays below', async () => {
@@ -32,13 +33,39 @@ test('desktop and landscape tablet use independent side-by-side columns; portrai
   assert.match(block, /touch-action:\s*pan-y pinch-zoom/);
 });
 
-test('touch pointers do not capture or drag chart, desktop mouse and range controls remain', async () => {
+test('native gestures preserve vertical page scrolling and explicit horizontal chart navigation', async () => {
   const js = await read('../../public/nautilus-chart.js');
-  const down = js.slice(js.indexOf('down(e){'), js.indexOf('move(e){'));
-  assert.match(down, /if\(e\.pointerType==='touch'\)return;/);
-  assert.ok(down.indexOf("if(e.pointerType==='touch')return") < down.indexOf('setPointerCapture'));
-  const move = js.slice(js.indexOf('move(e){'), js.indexOf('up(e){'));
-  assert.match(move, /if\(e\.pointerType==='touch'\)return;/);
-  const wheel = js.slice(js.indexOf('wheel(e){'), js.indexOf('x(t){'));
-  assert.ok(wheel.indexOf("matchMedia('(pointer: coarse)')") < wheel.indexOf('e.preventDefault()'));
+  const sandbox = { window: { matchMedia: () => ({ matches: true }) } };
+  vm.runInNewContext(js, sandbox);
+  const chart = Object.assign(Object.create(sandbox.window.NautilusChart.prototype), {
+    data: { candles: Array.from({ length: 360 }, (_, i) => ({ time: 100000 + i * 60 })) },
+    end: 121600, span: 1800, viewportSpan: 1800, follow: true, historyW: 600,
+    historyPlotRight: 620, dockLeft: 620, plotRight: 800, divider: 430, left: 20,
+    touches: new Map(), pinch: null, drag: null, markers: [],
+    canvas: { style: {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {} },
+    tooltip: { classList: { add() {} } },
+    localPoint: event => ({ x: event.clientX, y: event.clientY }), priceAxisAt: () => null,
+    requestDraw() {}, saveSpan() {},
+    freezeViewport() { this.follow = false; this.viewportSpan = this.viewSpan(); },
+  });
+  let prevented = 0;
+  const event = (x, y) => ({ clientX: x, clientY: y, pointerType: 'touch', pointerId: 1,
+    button: 0, preventDefault() { prevented += 1; } });
+  chart.down(event(200, 100));
+  chart.move(event(204, 180));
+  assert.equal(chart.end, 121600);
+  assert.equal(chart.follow, true);
+  assert.equal(prevented, 0);
+  chart.cancelPointer(event(204, 180));
+  assert.equal(chart.drag, null);
+  assert.equal(chart.touches.size, 0);
+
+  chart.wheel({ ...event(300, 100), deltaX: 0, deltaY: 80, deltaMode: 0 });
+  assert.equal(chart.end, 121600);
+  assert.equal(chart.span, 1800);
+  assert.equal(prevented, 0);
+  chart.wheel({ ...event(300, 100), deltaX: -180, deltaY: 0, deltaMode: 0 });
+  assert.ok(chart.end < 121600);
+  assert.equal(chart.follow, false);
+  assert.equal(prevented, 1);
 });

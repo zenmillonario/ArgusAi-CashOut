@@ -35,13 +35,16 @@ class Sources:
         self.fail_history = False
         self.gap = False
         self.revise_latest = False
+        self.price_delta = 0
+        self.tick_stamp = None
         self.pause = None
 
     async def ticker(self, product):
         self.calls['ticker', product] += 1
         if self.pause is not None: await self.pause.wait()
         if self.fail_spot: raise RuntimeError('source fixture failure')
-        return dict(price=str(PRICES[product]), time=iso(self.clock()-.1))
+        return dict(price=str(PRICES[product]+self.price_delta),
+                    time=iso(self.clock()-.1 if self.tick_stamp is None else self.tick_stamp))
 
     async def candles(self, product, now):
         self.calls['candles', product] += 1
@@ -132,6 +135,59 @@ class ChartHelperTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(third['history_unchanged'])
         self.assertIn('candles', third['snapshot'])
         self.assertLessEqual(len(third['snapshot']['candles']), helper_module.MAX_HISTORY)
+
+    async def test_partial_bar_is_only_observed_ticks_and_does_not_invalidate_completed_history(self):
+        first = await self.read()
+        self.clock.advance(6.1); self.source.price_delta = 20
+        second = await self.read(version=first['history_version'])
+        self.clock.advance(6.1); self.source.price_delta = -10
+        third = await self.read(version=first['history_version'])
+        row = third['snapshot']['observed_candle']
+        self.assertEqual((row['open'],row['high'],row['low'],row['close']), (50000,50020,49990,49990))
+        self.assertEqual(row['sample_count'], 3)
+        self.assertEqual(row['time'], int(NOW//60)*60)
+        self.assertFalse(row['complete']); self.assertEqual(row['quality'],'sampled')
+        self.assertEqual(row['last_tick_at'], third['snapshot']['market']['time'])
+        self.assertEqual(row['known_at'], third['snapshot']['server_now'])
+        self.assertTrue(second['history_unchanged']); self.assertTrue(third['history_unchanged'])
+        self.assertNotIn('candles', third['snapshot'])
+        self.assertTrue(all(item['complete'] and item['quality']=='source' for item in first['snapshot']['candles']))
+
+    async def test_partial_bar_clears_at_rollover_without_becoming_completed_history(self):
+        first = await self.read(); old_bucket = first['snapshot']['observed_candle']['time']
+        self.clock.now = old_bucket + 60.1
+        self.source.fail_spot = True
+        result = await self.read()
+        self.assertIsNone(result['snapshot']['observed_candle'])
+        self.assertTrue(all(row['complete'] and row['source']=='COINBASE_EXCHANGE_REST' for row in result['snapshot']['candles']))
+        self.assertEqual(self.source.calls['candles','BTC-USD'], 2)
+
+    async def test_sampled_ticks_are_monotone_and_conflicting_duplicates_cannot_change_the_bar(self):
+        first = await self.read(); observed = first['snapshot']['observed_candle']
+        self.source.tick_stamp = first['snapshot']['market']['time']
+        self.clock.advance(6.1)
+        duplicate = await self.read()
+        self.assertEqual(duplicate['snapshot']['observed_candle'], observed)
+        self.source.price_delta = 1; self.clock.advance(6.1)
+        conflict = await self.read()
+        self.assertEqual(conflict['snapshot']['observed_candle'], observed)
+        self.assertFalse(conflict['snapshot']['run']['fresh'])
+        self.source.tick_stamp -= 1; self.clock.advance(6.1)
+        earlier = await self.read()
+        self.assertEqual(earlier['snapshot']['observed_candle'], observed)
+
+    async def test_history_refreshes_once_per_new_minute_and_failure_has_sixty_second_backoff(self):
+        await self.read()
+        self.clock.now = (int(NOW//60)+1)*60+.1
+        self.source.fail_history = True
+        await self.read()
+        self.assertEqual(self.source.calls['candles','BTC-USD'], 2)
+        self.clock.advance(6.1); await self.read()
+        self.assertEqual(self.source.calls['candles','BTC-USD'], 2)
+        self.clock.advance(54); self.source.fail_history = False
+        result = await self.read()
+        self.assertEqual(self.source.calls['candles','BTC-USD'], 3)
+        self.assertEqual(result['snapshot']['candles'][-1]['time'], int(self.clock()//60)*60-60)
 
     async def test_market_and_book_failure_cannot_disable_actual_spot_chart_or_invent_contract(self):
         self.source.fail_market = True

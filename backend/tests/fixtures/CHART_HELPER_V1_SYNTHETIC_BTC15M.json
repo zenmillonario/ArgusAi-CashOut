@@ -1868,6 +1868,20 @@
         "observed_at": 1900000025.0
       }
     ],
+    "observed_candle": {
+      "time": 1900000020,
+      "open": 50000.0,
+      "high": 50000.0,
+      "low": 50000.0,
+      "close": 50000.0,
+      "complete": false,
+      "quality": "sampled",
+      "source": "COINBASE_PUBLIC_TICK_SAMPLES",
+      "known_at": 1900000031.1,
+      "first_tick_at": 1900000024.9,
+      "last_tick_at": 1900000031.0,
+      "sample_count": 2
+    },
     "quotes": [
       {
         "time": 1900000025.0,

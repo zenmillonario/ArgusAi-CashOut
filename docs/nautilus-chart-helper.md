@@ -28,8 +28,9 @@ one shared BTC-USD price/history cache. These are process-local limits, not a
 claim of a global multi-worker request budget.
 
 The visible refresh cadence is six seconds. Underlying quotes and contract
-books cache for six seconds, completed minute history for 60 seconds, and
-contract discovery for 30 seconds. Current contract quote validity remains
+books cache for six seconds, completed history refreshes once at a newly
+observed minute (with 60-second failure backoff), and contract discovery caches
+for 30 seconds. Current contract quote validity remains
 three seconds. Between polls, the chart retains the original historical paths
 with stale/inspection labels; it does not extend timestamps or turn a cached
 book into an executable quote.
@@ -47,6 +48,14 @@ responses preserve the first-observation time of unchanged rows, while a
 revision receives its actual later receipt time. Comparison anchors, EMA
 slopes, readiness and reference windows all use only completed rows known by
 the source tick being compared.
+
+A separate `observed_candle` contains only actual ticker samples in the current
+minute. Its open/high/low/close describe those samples, with `complete: false`
+and `quality: sampled`; the native tooltip identifies that extremes may be
+missing. This partial row advances the live chart edge to the actual tick. It
+never enters completed history or model references, is discarded at minute
+rollover, and does not invalidate the cached history version. Conflicting or
+out-of-order source ticks cannot change it.
 
 Kalshi public listings supply the actual ticker, close time and strike. The
 current close horizon is bounded; discovery follows up to three 200-row pages

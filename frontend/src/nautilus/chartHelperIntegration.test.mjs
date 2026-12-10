@@ -78,3 +78,20 @@ test('real helper fixture cannot revive a bot, authorize a fill, or enter review
   assert.equal(chart.scenarioView().status, 'REVIEW');
   assert.equal(chart.scenarioView().paths.length, 0);
 });
+
+test('real helper follow viewport reaches the sampled source tick between REST minute refreshes', () => {
+  const packet = structuredClone(fixture);
+  const originalHistory = JSON.stringify(packet.snapshot.candles);
+  const view = adaptChartHelper(packet, 'BTC15M', packet.snapshot.server_now);
+  assert.ok(packet.snapshot.observed_candle, 'backend emits only actually observed current-minute samples');
+  assert.equal(view.native.candles.at(-1).complete, false);
+  assert.equal(view.native.candles.at(-1).quality, 'sampled');
+  assert.equal(view.native.candles.at(-1).close, view.native.market.btc);
+  const chart = createChart(() => packet.snapshot.server_now);
+  chart.setData(view.native);
+  assert.equal(chart.historyEnd(), packet.snapshot.market.time);
+  assert.equal(chart.end, packet.snapshot.market.time);
+  assert.ok(chart.data.market.time <= chart.end, 'current price falls inside the visible history plot');
+  assert.equal(JSON.stringify(packet.snapshot.candles), originalHistory);
+  assert.ok(packet.snapshot.candles.every(bar => bar.complete === true));
+});

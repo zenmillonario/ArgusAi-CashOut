@@ -149,6 +149,35 @@ export function adaptChartHelper(packet, asset, now = Date.now() / 1000) {
     && number(native.server_now) !== null && now >= native.server_now - 2 && now - native.server_now <= 15;
   const currentQuote = fresh && q.fresh === true && number(q.valid_until) !== null
     && q.valid_until >= now && number(m.close_ts) !== null && m.close_ts > now;
+  // A REST completed minute must not be stretched into the current minute.
+  // The helper supplies a separate, explicitly sampled partial candle made
+  // only from ticks actually observed while a viewer was present. It belongs
+  // to this display clone, never the cached completed-history/model inputs.
+  const partial = native.observed_candle;
+  const last = native.candles.at(-1);
+  const sampled = partial?.complete === false && partial.quality === 'sampled'
+    && partial.source === 'COINBASE_PUBLIC_TICK_SAMPLES'
+    && number(partial.time) !== null && partial.time % 60 === 0
+    && number(partial.last_tick_at) !== null && partial.last_tick_at === m.time
+    && m.time >= partial.time && m.time < partial.time + 60
+    && number(partial.first_tick_at) !== null && partial.first_tick_at >= partial.time
+    && partial.first_tick_at <= partial.last_tick_at
+    && Number.isInteger(partial.sample_count) && partial.sample_count >= 1
+    && number(partial.known_at) !== null && partial.known_at >= partial.last_tick_at
+    && partial.known_at <= native.server_now && partial.time > last.time
+    && ['open', 'high', 'low', 'close'].every(key => number(partial[key]) !== null)
+    && partial.low > 0 && partial.low <= Math.min(partial.open, partial.close)
+    && partial.high >= Math.max(partial.open, partial.close) && partial.close === m.btc;
+  const chartNative = { ...native, positions: [], trades: [], accounting: {} };
+  if (sampled) {
+    chartNative.candles = [...native.candles, { ...partial }];
+    if (last.complete === true && m.time >= last.time + 60 && m.time < last.time + 120
+      && native.history?.ema30_ready === true
+      && number(m.e9) !== null && m.e9 > 0 && number(m.e30) !== null && m.e30 > 0) {
+      chartNative.emas = [...(native.emas || []), { time: partial.time, e9: m.e9, e30: m.e30,
+        basis: 'FORMING_ESTIMATE', known_at: partial.known_at }];
+    }
+  }
   return {
     asset, symbol: asset, name: ASSET_NAMES[asset], mode: fresh ? 'helper' : 'helper-stale',
     feedIndicator: fresh ? 'helper' : 'helper-stale',
@@ -159,7 +188,7 @@ export function adaptChartHelper(packet, asset, now = Date.now() / 1000) {
     quotes: { yes: { bid: null, ask: null }, no: { bid: null, ask: null } },
     ...quoteDisplay(m, q, { current: currentQuote, replay: false, presentation: 'stale', now }),
     position: null, trades: [], canPractice: false, practiceMode: 'unavailable', quoteValidUntil: null,
-    native: { ...native, positions: [], trades: [], accounting: {} },
+    native: chartNative,
   };
 }
 
