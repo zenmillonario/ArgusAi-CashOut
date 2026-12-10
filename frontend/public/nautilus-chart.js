@@ -45,7 +45,7 @@ class NautilusChart {
     this.canvas=canvas; this.ctx=canvas.getContext('2d'); this.tooltip=tooltip;
     this.onSelect=onSelect; this.data=null; this.follow=true; this.end=null;
     this.fontScale=1; this.touches=new Map(); this.pinch=null; this.span=7200; this.fitTarget=false; this.manualY=null; this.manualDockY=null; this.dockRange=null; this.selected=null;
-    this.showLookingGlass=true; this.reviewMode=false; this.viewportSpan=null;
+    this.showLookingGlass=true; this.showTradeLabels=true; this.reviewMode=false; this.viewportSpan=null;
     this.showLookingGlassInfo=true; this.onLookingGlassInfo=null; this.lookingGlassInfoKey=null;
     this.pointer=null; this.drag=null; this.markers=[]; this.ratio=.88; this.raf=0;
     // History and forecast have explicit, separate time scales. The dock starts
@@ -135,7 +135,7 @@ class NautilusChart {
       Number.isFinite(this.data?.market?.time)?this.data.market.time:this.historyEnd();
     return {start,end:start+this.forecastSeconds,seconds:this.forecastSeconds};
   }
-  toLive(){this.follow=true;this.inspectionForecast=null;this.inspectionForecastWindow=null;this.inspectionForecastRange=null;this.syncLiveViewport();this.requestDraw();}
+  toLive(){this.follow=true;this.selected=null;this.inspectionForecast=null;this.inspectionForecastWindow=null;this.inspectionForecastRange=null;this.syncLiveViewport();this.requestDraw();}
   fitDockScale(){
     // Compatibility entry point: there is one shared BTC scale again.
     this.manualY=null;this.manualDockY=null;
@@ -219,6 +219,7 @@ class NautilusChart {
     data=mergeObservedChartHistory(this.data,data);
     const runKey=this.runKey(data);
     if(runKey===null||(this.forecastRunKey!==null&&this.forecastRunKey!==runKey)){
+      this.selected=null;this.markers=[];
       this.forecastArchive.clear();this.featuredArchive.clear();this.lastFeaturedForecast=null;
       this.lookingGlassInfoKey=null;
       this.lastObservedRange=null;
@@ -1609,6 +1610,10 @@ class NautilusChart {
         entry_btc:event==='entry'?(source?.price??null):null,
         exit_btc:event==='exit'?(source?.price??null):null});
     }}
+    // The app presents trade details in a separate row outside the plot.
+    // Keep exact marker coordinates and hit targets without painting boxes
+    // over candles. Native consumers retain their existing labels by default.
+    if(this.showTradeLabels===false)return;
     const occupied=[],priority=marker=>marker.selected?0:marker.event==='entry'?(marker.trade.closed===false?1:2):3,
       queue=[...this.markers].sort((a,b)=>priority(a)-priority(b)||b.trade[b.event+'_ts']-a.trade[a.event+'_ts']),
       labelLimit=Math.max(6,Math.floor(this.historyW/52)*3);
