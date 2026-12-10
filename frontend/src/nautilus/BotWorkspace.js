@@ -7,6 +7,7 @@ import RoomChatImage from './RoomChatImage';
 import { prepareRoomAttachment, pastedRoomImage } from './roomChatImages.mjs';
 import { trackerPlacement } from './moveTrackerModel.mjs';
 import { FLEET_ASSETS } from './roomPolling.mjs';
+import { configureLookingGlassDisplay } from './lookingGlassDisplay.mjs';
 
 const ASSETS = {
   BTC: { name: 'Bitcoin', mark: '₿', color: '#f2ae54' },
@@ -51,7 +52,7 @@ function Icon({ name, size = 18, ...props }) {
 }
 
 function FeedBadge({ mode, updatedAt, status }) {
-  const labels = { live: 'Live feed', connected: 'PAPER feed connected', observing: 'PAPER observing', replay: 'Recorded PAPER run', demo: 'Preview · sample data', offline: 'Feed offline', stale: 'Feed delayed' };
+  const labels = { live: 'Live feed', connected: 'PAPER feed connected', observing: 'PAPER observing', replay: 'Recorded PAPER run', demo: 'Preview · sample data', offline: 'Bot feed offline', stale: 'Bot feed delayed', helper: 'Live chart helper', 'helper-stale': 'Chart helper delayed' };
   return <span className={`nw-feed-badge nw-feed-${mode || 'offline'}`} title={updatedAt ? `Source updated ${clock(updatedAt)}` : 'Waiting for a source update'}><span className="nw-status-dot" />{labels[mode] || status || 'Feed offline'}</span>;
 }
 
@@ -65,17 +66,6 @@ function QuoteInstrument({ side, quotes, status, observedAt }) {
     <span className="nw-quote-side">{side}</span>
     <dl><div><dt>Last ask</dt><dd className={ask.length > 4 ? 'nw-quote-value-long' : undefined}>{ask}</dd></div><div><dt>Last bid</dt><dd className={bid.length > 4 ? 'nw-quote-value-long' : undefined}>{bid}</dd></div></dl>
   </div>;
-}
-
-function activeGlass(native, asset) {
-  const glass = native?.looking_glass, market = native?.market, run = native?.run;
-  const age = native?.server_now - glass?.source_ts;
-  return asset !== 'BTC' && run?.fresh === true && !run.stopped && !run.review
-    && ['READY', 'PARTIAL'].includes(glass?.status) && glass?.execution_authority === false
-    && Number.isFinite(age) && age >= 0 && age <= 3 && glass.valid_until >= native?.server_now
-    && glass.ticker === market?.ticker && glass.close_ts === market?.close_ts
-    && Array.isArray(glass.paths) && glass.paths.some(path => path?.conditional === true
-      && Array.isArray(path.points) && path.points.length >= 2);
 }
 
 function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, onLookingGlassInfo, chartRef, compactChart = false }) {
@@ -167,7 +157,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
         const chart = new window.NautilusChart(canvasRef.current, tooltipRef.current, trade => selectRef.current?.(trade));
         chart.focusVisual = true;
         chart.fontScale = compactChart ? 0.78 : window.innerWidth <= 540 ? 0.88 : 1.1;
-        chart.showLookingGlass = mode === 'live' && activeGlass(native, asset);
+        configureLookingGlassDisplay(chart, asset);
         chart.showLookingGlassInfo = false;
         chart.onLookingGlassInfo = lines => { if (!disposed) lookingGlassInfoRef.current?.(lines); };
         chart.onViewport = () => { if (!disposed) { updateSonar(chart); const next = trackerPlacement(chart); setPlacement(old => JSON.stringify(old) === JSON.stringify(next) ? old : next); } };
@@ -199,10 +189,19 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
 
   useEffect(() => {
     if (chartRef.current) {
-      try { chartRef.current.showLookingGlass = mode === 'live' && activeGlass(native, asset); chartRef.current.setData(native || { run: { run_id: `offline-${asset}` }, candles: [], emas: [], trades: [], quotes: [], market: {} }); setFailure(''); }
+      try { configureLookingGlassDisplay(chartRef.current, asset); chartRef.current.setData(native || { run: { run_id: `offline-${asset}` }, candles: [], emas: [], trades: [], quotes: [], market: {} }); setFailure(''); }
       catch (error) { setFailure('This chart snapshot is incomplete. Waiting for the next update.'); }
     }
   }, [native, asset, chartRef, ready, mode]);
+
+  useEffect(() => {
+    if (!ready || asset === 'BTC') return;
+    // Age labels must advance even when the same packet remains on screen.
+    const timer = window.setInterval(() => {
+      if (!document.hidden) chartRef.current?.requestDraw();
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [asset, chartRef, ready]);
 
   useEffect(() => {
     if (chartRef.current) {
@@ -234,7 +233,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
       style={{ left: sonar.contact.left, top: sonar.contact.top }} aria-hidden="true"><i /></div>}
     {sonar.exit && <div className="nw-sonar-pin nw-sonar-exit"
       style={{ left: sonar.exit.left, top: sonar.exit.top }} aria-hidden="true"><i /></div>}
-    {(!ready || !hasData || failure) && <div className="nw-chart-empty"><div className="nw-empty-orbit"><Icon name="pulse" size={30} /></div><strong>{failure || (!ready ? 'Preparing Nautilus' : 'Waiting for the bot feed')}</strong><span>{!failure && (hasData ? 'Opening the recorded chart' : 'The chart will appear when a source snapshot is available.')}</span></div>}
+    {(!ready || !hasData || failure) && <div className="nw-chart-empty"><div className="nw-empty-orbit"><Icon name="pulse" size={30} /></div><strong>{failure || (!ready ? 'Preparing Nautilus' : 'Waiting for market data')}</strong><span>{!failure && (hasData ? 'Opening the recorded chart' : 'The chart will appear when market observations are available.')}</span></div>}
   </div>;
 }
 
@@ -320,7 +319,7 @@ function BotTrades({ trades = [], onInspectTrade, selectedTrade }) {
   return <section className="nw-panel nw-trades-panel" aria-label="Past bot trades">
     <div className="nw-panel-heading"><h3>Past Bot Trades</h3><span className="nw-mini-label">BOT · NET</span></div>
     <div className="nw-trade-table"><div className="nw-trade-table-head"><span>Side / entry</span><span>Exit</span><span>Return</span></div>
-      {recent.length ? recent.map((trade, index) => <button type="button" key={trade.id || index} className={`nw-trade-row ${selectedTrade?.id === trade.id && trade.id ? 'is-selected' : ''}`} onClick={() => onInspectTrade?.(trade)} disabled={!onInspectTrade} aria-label={`Inspect ${trade.side} trade, return ${percent(trade.netReturnPct)}`}><span><b className={`nw-trade-side nw-${String(trade.side).toLowerCase()}`}>{String(trade.side).toUpperCase()}</b><small>{cents(trade.entryPrice)}</small></span><span>{cents(trade.exitPrice)}<small>{clock(trade.closedAt)}</small></span><span className={trade.netPnl < 0 ? 'nw-negative' : 'nw-positive'}><b>{percent(trade.netReturnPct)}</b><small>{signedCash(trade.netPnl)}</small></span></button>) : <div className="nw-empty-trades">Completed bot trades will appear here.</div>}
+      {recent.length ? recent.map((trade, index) => <button type="button" key={trade.id || index} className={`nw-trade-row ${selectedTrade?.id === trade.id && trade.id ? 'is-selected' : ''}`} onClick={() => onInspectTrade?.(trade)} disabled={!onInspectTrade} title={trade.executionNote || undefined} aria-label={`Inspect ${trade.side} ${trade.modeledLiquidity ? 'modeled PAPER ' : ''}trade, return ${percent(trade.netReturnPct)}`}><span><b className={`nw-trade-side nw-${String(trade.side).toLowerCase()}`}>{String(trade.side).toUpperCase()}</b><small>{cents(trade.entryPrice)}{trade.modeledLiquidity ? ' · MODEL' : ''}</small></span><span>{cents(trade.exitPrice)}<small>{clock(trade.closedAt)}</small></span><span className={trade.netPnl < 0 ? 'nw-negative' : 'nw-positive'}><b>{percent(trade.netReturnPct)}</b><small>{signedCash(trade.netPnl)}</small></span></button>) : <div className="nw-empty-trades">Completed bot trades will appear here.</div>}
     </div>
   </section>;
 }
@@ -606,7 +605,7 @@ function BotChat({ asset, messages = [], onSendChat, onLoadChatImage, chatMode =
  * Practice values are a dollar-based view model; account persistence and execution belong to the caller.
  */
 export default function BotWorkspace({
-  asset = 'BTC', snapshot = {}, practice = {}, account, chatMessages = [], chatMode = 'community', chatStatus,
+  asset = 'BTC', snapshot = {}, chartSnapshot, practice = {}, account, chatMessages = [], chatMode = 'community', chatStatus,
   currentUser, onSendChat, onLoadChatImage, onBuyPractice, onClosePractice, onResetPractice, onRequestFullscreen,
   onInspectTrade, fullscreen = false,
 }) {
@@ -640,8 +639,11 @@ export default function BotWorkspace({
   const [now, setNow] = useState(Date.now());
   const isFull = fullscreen || nativeFullscreen || focusMode;
   const mode = snapshot.mode || 'offline';
+  const marketView = chartSnapshot || snapshot;
+  const chartMode = marketView.mode || mode;
+  const independentChart = marketView.native?.mode === 'MARKET_HELPER_READONLY';
   const normalizedPractice = Object.keys(practice).length ? practice : (account || {});
-  const contractClock = deriveContractClock(snapshot, now);
+  const contractClock = deriveContractClock(marketView, now);
   const ticking = contractClock.kind === 'countdown' && !contractClock.ended;
 
   useEffect(() => {
@@ -656,7 +658,7 @@ export default function BotWorkspace({
     setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [ticking, snapshot.contract?.id, snapshot.contract?.closeTime]);
+  }, [ticking, marketView.contract?.id, marketView.contract?.closeTime]);
   useEffect(() => {
     if (layoutState.roomId !== roomId) {
       setLayoutState({ roomId, ...readRoomLayout(storage, currentUser?.id, asset, compact) });
@@ -728,9 +730,10 @@ export default function BotWorkspace({
   const closePeriod = !valid(remaining) ? timeLeft.match(/\s+(AM|PM)$/)?.[1] : null;
   const clockValue = closePeriod ? timeLeft.replace(/\s+(AM|PM)$/, '') : timeLeft;
   const native = snapshot.native;
-  const latestPrice = snapshot.price ?? native?.market?.btc;
+  const chartNative = marketView.native;
+  const latestPrice = marketView.price ?? chartNative?.market?.btc;
   const priceLabel = price(latestPrice);
-  const target = snapshot.contract?.target ?? native?.market?.target;
+  const target = marketView.contract?.target ?? chartNative?.market?.target;
   const distance = valid(latestPrice) && valid(target) ? latestPrice - target : null;
   const hourlyBTC = asset === 'BTC';
 
@@ -747,7 +750,7 @@ export default function BotWorkspace({
   return <div ref={workspaceRef} className={`nw-workspace nw-cockpit nw-student-room ${sidebarOpen ? '' : 'nw-sidebar-collapsed'} ${television ? 'nw-tv' : ''} ${isFull ? 'nw-is-fullscreen' : ''} ${focusMode ? 'nw-focus-mode' : ''}`} style={{ '--asset-color': info.color }} data-asset={asset}>
     <div className="nw-workspace-toolbar">
       <div className="nw-room-title"><span className="nw-asset-mark">{info.mark}</span><div><div className="nw-title-line"><h2>{asset === 'BTC' ? 'Bitcoin · 1 Hour Contract' : asset === 'BTC15M' ? 'Bitcoin · 15 Minute Contract' : `${info.name} · 15 Minute Contract`}</h2><span>{asset} / USD</span></div><p>CHART CARTOGRAPHY <span> · </span> LOOKING GLASS <span> / </span> NAUTILUS</p></div></div>
-      <div className="nw-toolbar-actions"><FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button
+      <div className="nw-toolbar-actions">{independentChart && <FeedBadge mode={marketView.feedIndicator} updatedAt={marketView.updatedAt} />}<FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} /><button
           className="nw-button nw-panel-toggle" type="button"
           onClick={() => { updateLayout(old => ({ sidebarOpen: !old.sidebarOpen })); setEntryNotice(null); }} aria-expanded={sidebarOpen}
           aria-label={sidebarOpen ? 'Hide right information panel' : 'Show right information panel'}
@@ -757,9 +760,9 @@ export default function BotWorkspace({
     </div>
         <div className="nw-flight-deck" aria-label={`${asset} market and contract prices`}>
           <div className="nw-target-instrument"><span className="nw-eyebrow">{hourlyBTC ? 'Hourly strike' : 'To beat'}</span><strong>{price(target)}</strong></div>
-          <div className="nw-price-instrument"><span className="nw-eyebrow">{snapshot.feedIndicator === 'connected' || mode === 'live' || !valid(latestPrice) ? 'Underlying price' : 'Snapshot price'}</span><div className={`nw-market-price ${priceLabel.length > 10 ? 'nw-market-price-long' : ''}`}>{priceLabel}<span className="nw-market-pair">{asset}</span></div></div>
-          <QuoteInstrument side="YES" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
-          <QuoteInstrument side="NO" quotes={snapshot.displayQuotes || snapshot.quotes} status={snapshot.displayQuoteStatus} observedAt={snapshot.displayQuoteObservedAt} />
+          <div className="nw-price-instrument"><span className="nw-eyebrow">{marketView.feedIndicator === 'connected' || ['live', 'helper'].includes(chartMode) || !valid(latestPrice) ? 'Underlying price' : 'Snapshot price'}</span><div className={`nw-market-price ${priceLabel.length > 10 ? 'nw-market-price-long' : ''}`}>{priceLabel}<span className="nw-market-pair">{asset}</span></div></div>
+          <QuoteInstrument side="YES" quotes={marketView.displayQuotes || marketView.quotes} status={marketView.displayQuoteStatus} observedAt={marketView.displayQuoteObservedAt} />
+          <QuoteInstrument side="NO" quotes={marketView.displayQuotes || marketView.quotes} status={marketView.displayQuoteStatus} observedAt={marketView.displayQuoteObservedAt} />
           <div className={`nw-countdown nw-clock-instrument ${valid(remaining) && remaining <= 60 && !contractClock.ended ? 'nw-clock-urgent' : ''}`}><span className="nw-eyebrow">{timeLabel}</span><strong className={closePeriod ? 'nw-clock-close' : undefined}>{clockValue}{closePeriod && <small> {closePeriod}</small>}</strong><span className="nw-clock-caption">{contractClock.ended ? 'Awaiting next contract' : hourlyBTC ? '1-hour threshold contract' : '15-minute contract'}</span></div>
           <div className="nw-distance-instrument"><span className="nw-eyebrow">Above / below target</span><strong className={valid(distance) && distance < 0 ? 'nw-negative' : 'nw-positive'}>{valid(distance) ? (distance<0?'−':distance>0?'+':'')+price(Math.abs(distance)) : '—'}</strong></div>
           <div className="nw-net-instrument" aria-label="Realized PAPER bot net profit and loss">
@@ -771,10 +774,10 @@ export default function BotWorkspace({
       <div className="nw-left-column">
       <section className="nw-panel nw-chart-panel" aria-label={`${asset} Nautilus`}>
         <div className="nw-chart-controls"><div className="nw-chart-legend"><span><i className="nw-legend-ema9" />NAEVYR <b>9</b></span><span><i className="nw-legend-ema30" />THAERYON <b>30</b></span>{!hourlyBTC && <span className="nw-route-legend"><i className="nw-legend-route" />Looking Glass</span>}</div><div className="nw-range-controls" role="group" aria-label="Chart history range">{[1, 2, 3].map(count => <button type="button" key={count} onClick={() => setSpan(count)} className={span === count ? 'is-active' : ''} aria-pressed={span === count} title={`${count} contract${count > 1 ? 's' : ''} · ${count * (hourlyBTC ? 60 : 15)} minutes`}>{count}<span>{count === 1 ? ' contract' : ' contracts'}</span></button>)}</div></div>
-        <NautilusCanvas native={native} span={span} television={television} asset={asset} mode={mode} onSelectTrade={inspectTrade} onLookingGlassInfo={setLookingGlassInfo} chartRef={chartRef} />
+        <NautilusCanvas native={chartNative} span={span} television={television} asset={asset} mode={chartMode} onSelectTrade={inspectTrade} onLookingGlassInfo={setLookingGlassInfo} chartRef={chartRef} />
         <div className="nw-chart-footer">
           {!hourlyBTC && <details key={asset} className="nw-looking-glass-details"><summary><Icon name="pulse" size={14} /><span>Looking Glass info</span><Icon name="chevron" size={13} /></summary><div className="nw-looking-glass-body"><p>Looking Glass compares historical observations with conditional scenario paths. Each path depends on its source data and can change as new observations arrive.</p>{Array.isArray(lookingGlassInfo) && lookingGlassInfo.length > 0 ? <ul>{lookingGlassInfo.filter(line => typeof line === 'string').map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>Source notes will appear when a chart snapshot is available.</p>}</div></details>}
-          <div className="nw-chart-footer-tools"><span className="nw-chart-footer-status"><span className="nw-status-dot" />{snapshot.status || (mode === 'offline' ? 'Waiting for source data' : 'PAPER observation')}</span><button type="button" onClick={() => chartRef.current?.panHistory(hourlyBTC ? -3600 : -900)} title="Go back one contract" aria-label="Previous contract">‹ Earlier</button><button type="button" onClick={() => chartRef.current?.panHistory(hourlyBTC ? 3600 : 900)} title="Go forward one contract" aria-label="Next contract">Later ›</button><button type="button" onClick={() => { chartRef.current?.fitPriceScale(); }} title="Fit the chart to observed prices">Fit chart</button><button type="button" onClick={() => { chartRef.current?.toLive(); setSelectedTrade(null); }} title="Follow the newest source snapshot"><Icon name="target" size={12} />Follow</button></div>
+          <div className="nw-chart-footer-tools"><span className="nw-chart-footer-status"><span className="nw-status-dot" />{marketView.status || (chartMode === 'offline' ? 'Waiting for source data' : 'PAPER observation')}{independentChart ? ' · Bot records are separate' : ''}</span><button type="button" onClick={() => chartRef.current?.panHistory(hourlyBTC ? -3600 : -900)} title="Go back one contract" aria-label="Previous contract">‹ Earlier</button><button type="button" onClick={() => chartRef.current?.panHistory(hourlyBTC ? 3600 : 900)} title="Go forward one contract" aria-label="Next contract">Later ›</button><button type="button" onClick={() => { chartRef.current?.fitPriceScale(); }} title="Fit the chart to observed prices">Fit chart</button><button type="button" onClick={() => { chartRef.current?.toLive(); setSelectedTrade(null); }} title="Follow the newest source snapshot"><Icon name="target" size={12} />Follow</button></div>
         </div>
       </section>
       <RoomChatDock key={asset} asset={asset} messages={chatMessages} onSendChat={onSendChat} onLoadChatImage={onLoadChatImage} chatMode={chatMode} chatStatus={chatStatus} currentUser={currentUser} />
@@ -847,16 +850,18 @@ export default function BotWorkspace({
 
 // Read-only multi-room bridge. All data is supplied by BotTabContainer's
 // shared authenticated, visibility-aware polling loop. No trading callbacks.
-function FleetTile({ asset, snapshot = {}, span, now, collapsed, onTogglePosition, focused, onFocus }) {
+function FleetTile({ asset, snapshot = {}, chartSnapshot, span, now, collapsed, onTogglePosition, focused, onFocus }) {
   const chartRef = useRef(null);
   const info = ASSETS[asset];
   const mode = snapshot.mode || 'offline';
+  const chartView = chartSnapshot || snapshot;
+  const independentChart = chartView.native?.mode === 'MARKET_HELPER_READONLY';
   const position = snapshot.position;
-  const book = snapshot.displayQuotes || snapshot.quotes || {};
-  const quoteStatus = snapshot.displayQuoteStatus || 'unavailable';
+  const book = chartView.displayQuotes || chartView.quotes || {};
+  const quoteStatus = chartView.displayQuoteStatus || 'unavailable';
   const observed = quoteStatus === 'live' ? 'Current book' : quoteStatus === 'recorded' ? 'Recorded book' :
     quoteStatus === 'unavailable' ? 'Book unavailable' : 'Last verified book';
-  const contractClock = deriveContractClock(snapshot, now);
+  const contractClock = deriveContractClock(chartView, now);
   const remaining = contractClock.remainingSeconds;
   const countdown = valid(remaining) ? String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0') :
     valid(contractClock.closeTime) ? clock(contractClock.closeTime) + ' ET' : '—';
@@ -864,27 +869,28 @@ function FleetTile({ asset, snapshot = {}, span, now, collapsed, onTogglePositio
   const pnlClass = value => valid(value) ? (value < 0 ? 'nw-negative' : 'nw-positive') : '';
   const assetLabel = asset === 'BTC15M' ? 'BTC' : asset;
   const positionLabel = assetLabel + ' current position';
-  const showBookTime = quoteStatus !== 'live' && valid(snapshot.displayQuoteObservedAt);
+  const showBookTime = quoteStatus !== 'live' && valid(chartView.displayQuoteObservedAt);
   return <article className="nw-fleet-tile" style={{ '--asset-color': info.color }} aria-label={assetLabel + ' 15-minute bot'}>
     <header className="nw-fleet-tile-head">
       <div className="nw-fleet-ident"><span className="nw-fleet-mark">{info.mark}</span><h3>{assetLabel} <small>15m</small></h3></div>
       <FeedBadge mode={snapshot.feedIndicator || mode} updatedAt={snapshot.updatedAt} />
+      {independentChart && <FeedBadge mode={chartView.feedIndicator} updatedAt={chartView.updatedAt} />}
       <div className="nw-fleet-total"><span>Realized PAPER</span><strong className={pnlClass(net)}>{signedCash(net)}</strong></div>
       <button type="button" className="nw-fleet-button nw-fleet-focus" onClick={onFocus} aria-label={focused ? 'Return to four charts' : 'Enlarge ' + assetLabel + ' chart'} title={focused ? 'Return to fleet' : 'Enlarge chart'}><Icon name={focused ? 'collapse' : 'expand'} size={16}/><span>{focused ? 'Fleet' : 'Focus'}</span></button>
     </header>
     <div className="nw-fleet-quotes" aria-label={assetLabel + ' contract and quote data'}>
-      <div><small>Price</small><strong>{price(snapshot.price)}</strong></div>
-      <div><small>To beat</small><strong>{price(snapshot.contract?.target)}</strong></div>
+      <div><small>Price</small><strong>{price(chartView.price)}</strong></div>
+      <div><small>To beat</small><strong>{price(chartView.contract?.target)}</strong></div>
       <div><small>YES ask / bid</small><strong className="nw-positive">{cents(book.yes?.ask)} / {cents(book.yes?.bid)}</strong></div>
       <div><small>NO ask / bid</small><strong className="nw-negative">{cents(book.no?.ask)} / {cents(book.no?.bid)}</strong></div>
       <div><small>{contractClock.ended ? 'Ended' : 'Time left / close'}</small><strong>{countdown}</strong></div>
     </div>
-    <div className="nw-fleet-book-label" title={showBookTime ? observed + ' at ' + clock(snapshot.displayQuoteObservedAt) + ' ET' : observed}>
-      <span>{observed}{showBookTime ? ' · ' + clock(snapshot.displayQuoteObservedAt) + ' ET' : ''}</span>
+    <div className="nw-fleet-book-label" title={showBookTime ? observed + ' at ' + clock(chartView.displayQuoteObservedAt) + ' ET' : observed}>
+      <span>{observed}{showBookTime ? ' · ' + clock(chartView.displayQuoteObservedAt) + ' ET' : ''}</span>
       <span>EMA9 <i className="nw-fleet-ema9"/> EMA30 <i className="nw-fleet-ema30"/></span>
       <button type="button" onClick={() => chartRef.current?.toLive()} className="nw-fleet-follow">Follow</button>
     </div>
-    <NautilusCanvas native={snapshot.native} span={span} asset={asset} mode={mode} television={false} chartRef={chartRef} compactChart={!focused} />
+    <NautilusCanvas native={chartView.native} span={span} asset={asset} mode={chartView.mode || mode} television={false} chartRef={chartRef} compactChart={!focused} />
     <div className="nw-fleet-position">
       <button type="button" className="nw-fleet-position-toggle" onClick={onTogglePosition} aria-expanded={!collapsed} aria-label={(collapsed ? 'Expand ' : 'Minimize ') + positionLabel}>
         <span className="nw-fleet-position-label">Current position</span>
@@ -898,11 +904,12 @@ function FleetTile({ asset, snapshot = {}, span, now, collapsed, onTogglePositio
   </article>;
 }
 
-export function FleetWorkspace({ snapshots = {}, now = Date.now(), fullscreen = false, onRequestFullscreen }) {
+export function FleetWorkspace({ snapshots = {}, chartSnapshots = {}, now = Date.now(), fullscreen = false, onRequestFullscreen, onFocusedAssetChange }) {
   const [focused, setFocused] = useState(null);
   const [collapsed, setCollapsed] = useState({});
   const [span, setSpan] = useState(3);
   const allCollapsed = FLEET_ASSETS.every(asset => collapsed[asset]);
+  useEffect(() => { onFocusedAssetChange?.(focused); }, [focused, onFocusedAssetChange]);
   useEffect(() => {
     const escape = event => { if (event.key === 'Escape') setFocused(null); };
     window.addEventListener('keydown', escape);
@@ -920,7 +927,7 @@ export function FleetWorkspace({ snapshots = {}, now = Date.now(), fullscreen = 
       </div>
     </header>
     <div className={'nw-fleet-grid' + (focused ? ' nw-fleet-focused' : '')}>
-      {FLEET_ASSETS.filter(asset => !focused || asset === focused).map(asset => <FleetTile key={asset} asset={asset} snapshot={snapshots[asset]} span={span} now={now}
+      {FLEET_ASSETS.filter(asset => !focused || asset === focused).map(asset => <FleetTile key={asset} asset={asset} snapshot={snapshots[asset]} chartSnapshot={chartSnapshots[asset]} span={span} now={now}
         collapsed={Boolean(collapsed[asset])} onTogglePosition={() => setCollapsed(old => ({ ...old, [asset]: !old[asset] }))} focused={focused === asset}
         onFocus={() => setFocused(old => old === asset ? null : asset)} />)}
     </div>
