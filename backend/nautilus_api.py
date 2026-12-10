@@ -1,7 +1,8 @@
 """Member-facing Nautilus PAPER display and server-owned practice ledger.
 
 Mount with ``app.include_router(create_nautilus_router(db))``. The publisher is
-the only writer of market snapshots; member sessions never receive its secret.
+the only writer of bot snapshots; member sessions never receive its secret.
+An authenticated viewer may request independent public chart-helper data.
 The native engine remains read-only and no route places venue orders.
 """
 from __future__ import annotations
@@ -29,6 +30,7 @@ try:
     from .membership import active_membership, MEMBERSHIP_REQUIRED
     from .kalshi_settlements import NautilusSettlementService
     from .nautilus_session_notices import NautilusSessionNotices, canonical_run_id
+    from .nautilus_chart_helper import ChartHelper, ROOMS as CHART_HELPER_ROOMS, VIEWER_ID as HELPER_VIEWER_ID
     from .nautilus_practice import (
         PracticeError, buy_contracts, close_position, create_account,
         reset_account, to_money_units,
@@ -39,6 +41,7 @@ except ImportError:  # Existing deployment imports server.py as a top-level modu
     from membership import active_membership, MEMBERSHIP_REQUIRED
     from kalshi_settlements import NautilusSettlementService
     from nautilus_session_notices import NautilusSessionNotices, canonical_run_id
+    from nautilus_chart_helper import ChartHelper, ROOMS as CHART_HELPER_ROOMS, VIEWER_ID as HELPER_VIEWER_ID
     from nautilus_practice import (
         PracticeError, buy_contracts, close_position, create_account,
         reset_account, to_money_units,
@@ -94,7 +97,8 @@ ENTRY = _fields(
     "available btc_price_at_entry continuation_first_0104 contract_close contract_target "
     "direction edge_profit_policy_0104 entry_policy known_at origin_at origin_price "
     "parent_leg_id phase pocket_observed_extreme policy purpose reason recorded "
-    "reference_height reference_seconds source source_at source_ms swing_id tactical_scout tempo terrain",
+    "reference_height reference_seconds source source_at source_ms swing_id tactical_scout tempo terrain "
+    "execution_model modeled_liquidity liquidity_verified slippage_assumption",
     destination=("scalar_or_object", _fields("kind")), parent_at_entry=PARENT,
     continuation_proof=_fields(
         "current_contract_bars directional_bars ema30 ema9 fast_slope known_at "
@@ -103,7 +107,8 @@ ENTRY = _fields(
 )
 MARK = _fields(
     "ticker qty bid pnl roi net_pnl net_roi exit_fee gross_proceeds net_liquidation "
-    "remaining_basis observed_at source full_lot"
+    "remaining_basis observed_at source full_lot execution_model modeled_liquidity "
+    "liquidity_verified slippage_assumption"
 )
 TRADE = _fields(
     "key trade_id position_id ticker side position_role entry_ts entry_ask qty "
@@ -112,7 +117,8 @@ TRADE = _fields(
     "net_roi pnl roi inventory_verified state entry_reason exit_reason intent "
     "remaining_qty mark_valid close_ts manager management_lane valid_until "
     "mark_age_seconds mark_observed_at mark_reason current_bid open_pnl open_roi "
-    "open_net_pnl open_net_roi display_bid display_pnl display_roi display_net_pnl display_net_roi",
+    "open_net_pnl open_net_roi display_bid display_pnl display_roi display_net_pnl display_net_roi "
+    "execution_model modeled_liquidity liquidity_verified slippage_assumption",
     entry_btc=OBSERVATION, exit_btc=OBSERVATION, mission=ENTRY,
     entry_context=ENTRY, last_verified_mark=MARK,
     protection=_fields("peak_bid stop_bid floor_net_profit minimum_collection mode fresh armed time reason"),
@@ -160,7 +166,8 @@ SNAPSHOT_SCHEMA = _fields(
     "mode readonly version server_now chart_eye_readonly",
     application=_fields("dashboard_build engine_version ui_protocol"),
     hourly_plan=HOURLY_PLAN,
-    run=_fields("name run_id version fresh updated stopped review status pointer_changed"),
+    run=_fields("name run_id version fresh updated stopped review status pointer_changed "
+                "execution_model modeled_liquidity liquidity_verified slippage_assumption"),
     clock=_fields("verified estimated close_ts valid_until status", clock=_fields("continuous")),
     asset=_fields("symbol normalization source_product actual_spot actual_target"),
     market=_fields("ticker btc close_ts time fresh target e9 e30", ema_context=EMA_CONTEXT),
@@ -174,7 +181,8 @@ SNAPSHOT_SCHEMA = _fields(
     quotes=(_fields("time ticker yes_bid yes_ask no_bid no_ask"), 10000),
     positions=(TRADE, 500), trades=(TRADE, 4000),
     commands=(_fields("event key reason side time"), 1000),
-    accounting=_fields("cash realized_net realized fees_paid closed basis inventory_verified realized_stale final"),
+    accounting=_fields("cash realized_net realized fees_paid closed basis inventory_verified realized_stale final "
+                       "execution_model modeled_liquidity liquidity_verified slippage_assumption"),
     diagnostics=_fields(
         "sampled_candles candle_note ema_note command_window source_hash "
         "live_bar_display conditional_paths",
@@ -579,12 +587,13 @@ def _duplicate(document, body, fingerprint):
     return False
 
 
-def create_nautilus_router(db, settlement_service=None, on_session_started=None):
+def create_nautilus_router(db, settlement_service=None, on_session_started=None, chart_helper=None):
     router = APIRouter(prefix="/api/nautilus", tags=["Nautilus PAPER"])
     settlements = settlement_service or NautilusSettlementService(db)
     session_notices = NautilusSessionNotices(db)
     image_workers = asyncio.Semaphore(2)
     image_requests = deque()  # bounded, process-local abuse protection
+    helper = chart_helper or ChartHelper()
 
     async def announce_accepted_run(document):
         try:
@@ -614,6 +623,35 @@ def create_nautilus_router(db, settlement_service=None, on_session_started=None)
         asset = _asset(asset)
         document = await db.nautilus_snapshots.find_one({"_id": asset})
         return {"snapshot": document["snapshot"] if document else None, "state": snapshot_state(document), "receivedAt": _iso(document["receivedAt"]) if document else None}
+
+    @router.post("/chart-helper/{asset}")
+    async def get_chart_helper(asset: str, request: Request):
+        member = await _member(request, db)
+        asset = _asset(asset)
+        if asset not in CHART_HELPER_ROOMS:
+            _error(404, "This chart helper is not available.")
+        body = await _json_body(request, 512)
+        if (not isinstance(body, dict) or set(body) - {"viewer_id", "history_version"}
+                or not isinstance(body.get("viewer_id"), str)
+                or not HELPER_VIEWER_ID.fullmatch(body["viewer_id"])
+                or (body.get("history_version") is not None and
+                    (not isinstance(body["history_version"], str) or
+                     not re.fullmatch(r"[a-f0-9]{24}", body["history_version"])))):
+            _error(422, "The chart view request is invalid.")
+        try:
+            return await helper.read(member["id"], asset, body["viewer_id"], body.get("history_version"))
+        except ValueError as exc:
+            if str(exc) == "TOO_MANY_HELPER_VIEWS":
+                _error(429, "Too many chart views are open. Close an unused view and retry.")
+            _error(503, "The public chart helper is temporarily unavailable.")
+
+    @router.delete("/chart-helper/{asset}/{viewer_id}")
+    async def release_chart_helper(asset: str, viewer_id: str, request: Request):
+        member = await _member(request, db)
+        asset = _asset(asset)
+        if asset not in CHART_HELPER_ROOMS or not HELPER_VIEWER_ID.fullmatch(viewer_id):
+            _error(422, "The chart view is invalid.")
+        return helper.release(member["id"], asset, viewer_id)
 
     @router.post("/ingest/{asset}")
     async def ingest(asset: str, request: Request):

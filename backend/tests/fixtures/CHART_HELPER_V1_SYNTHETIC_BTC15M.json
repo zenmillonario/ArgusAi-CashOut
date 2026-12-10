@@ -1,0 +1,3126 @@
+{
+  "role": "MARKET_HELPER",
+  "state": "live",
+  "snapshot": {
+    "mode": "MARKET_HELPER_READONLY",
+    "readonly": true,
+    "server_now": 1900000031.1,
+    "application": {
+      "dashboard_build": "CHART_HELPER_1",
+      "engine_version": null,
+      "ui_protocol": 1
+    },
+    "run": {
+      "name": "MEMBER_CHART_HELPER",
+      "run_id": "CHART_HELPER_SYNTHETIC_BTC15M",
+      "role": "CHART_HELPER",
+      "fresh": true,
+      "stopped": false,
+      "review": false,
+      "updated": 1900000031.0
+    },
+    "asset": {
+      "symbol": "BTC15M",
+      "source_product": "BTC-USD",
+      "normalization": 1,
+      "actual_spot": 50000.0,
+      "actual_target": 50000.0
+    },
+    "market": {
+      "ticker": "KXBTC15M-1900000800",
+      "btc": 50000.0,
+      "close_ts": 1900000800.0,
+      "time": 1900000031.0,
+      "fresh": true,
+      "target": 50000.0,
+      "e9": 50010.447653550254,
+      "e30": 50003.30294404169
+    },
+    "quote": {
+      "ticker": "KXBTC15M-1900000800",
+      "source": "KALSHI_PUBLIC_BOOK",
+      "fresh": true,
+      "valid_until": 1900000034.1,
+      "reason": "Observed public quote for chart study only",
+      "last_verified": {
+        "ticker": "KXBTC15M-1900000800",
+        "verified_at": 1900000031.1,
+        "yes_bid": 0.19,
+        "no_bid": 0.8,
+        "yes_ask": 0.2,
+        "no_ask": 0.81
+      },
+      "yes_bid": 0.19,
+      "yes_ask": 0.2,
+      "no_bid": 0.8,
+      "no_ask": 0.81
+    },
+    "candles": [
+      {
+        "time": 1899994020.0,
+        "open": 49957.502,
+        "high": 49964.996,
+        "low": 49955.004,
+        "close": 49960.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994080.0,
+        "open": 49962.50175,
+        "high": 49969.9965,
+        "low": 49960.0035,
+        "close": 49965.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994140.0,
+        "open": 49967.5015,
+        "high": 49974.997,
+        "low": 49965.003,
+        "close": 49970.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994200.0,
+        "open": 49972.50125,
+        "high": 49979.9975,
+        "low": 49970.0025,
+        "close": 49975.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994260.0,
+        "open": 49977.501000000004,
+        "high": 49984.998,
+        "low": 49975.002,
+        "close": 49980.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994320.0,
+        "open": 49982.50075,
+        "high": 49989.9985,
+        "low": 49980.0015,
+        "close": 49985.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994380.0,
+        "open": 49987.5005,
+        "high": 49994.998999999996,
+        "low": 49985.001000000004,
+        "close": 49990.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994440.0,
+        "open": 49992.50025,
+        "high": 49999.9995,
+        "low": 49990.0005,
+        "close": 49995.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994500.0,
+        "open": 49997.5,
+        "high": 50005.0,
+        "low": 49995.0,
+        "close": 50000.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994560.0,
+        "open": 50002.49975,
+        "high": 50010.0005,
+        "low": 49999.9995,
+        "close": 50005.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994620.0,
+        "open": 50007.4995,
+        "high": 50015.001,
+        "low": 50004.999,
+        "close": 50010.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994680.0,
+        "open": 50012.49925,
+        "high": 50020.0015,
+        "low": 50009.9985,
+        "close": 50015.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994740.0,
+        "open": 50017.499,
+        "high": 50025.002,
+        "low": 50014.998,
+        "close": 50020.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994800.0,
+        "open": 50022.49875,
+        "high": 50030.0025,
+        "low": 50019.9975,
+        "close": 50025.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994860.0,
+        "open": 50027.4985,
+        "high": 50035.003,
+        "low": 50024.997,
+        "close": 50030.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994920.0,
+        "open": 50032.49824999999,
+        "high": 50040.00349999999,
+        "low": 50029.996499999994,
+        "close": 50034.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899994980.0,
+        "open": 50037.49799999999,
+        "high": 50045.00399999999,
+        "low": 50034.99599999999,
+        "close": 50039.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995040.0,
+        "open": 49957.502,
+        "high": 49964.996,
+        "low": 49955.004,
+        "close": 49960.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995100.0,
+        "open": 49962.50175,
+        "high": 49969.9965,
+        "low": 49960.0035,
+        "close": 49965.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995160.0,
+        "open": 49967.5015,
+        "high": 49974.997,
+        "low": 49965.003,
+        "close": 49970.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995220.0,
+        "open": 49972.50125,
+        "high": 49979.9975,
+        "low": 49970.0025,
+        "close": 49975.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995280.0,
+        "open": 49977.501000000004,
+        "high": 49984.998,
+        "low": 49975.002,
+        "close": 49980.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995340.0,
+        "open": 49982.50075,
+        "high": 49989.9985,
+        "low": 49980.0015,
+        "close": 49985.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995400.0,
+        "open": 49987.5005,
+        "high": 49994.998999999996,
+        "low": 49985.001000000004,
+        "close": 49990.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995460.0,
+        "open": 49992.50025,
+        "high": 49999.9995,
+        "low": 49990.0005,
+        "close": 49995.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995520.0,
+        "open": 49997.5,
+        "high": 50005.0,
+        "low": 49995.0,
+        "close": 50000.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995580.0,
+        "open": 50002.49975,
+        "high": 50010.0005,
+        "low": 49999.9995,
+        "close": 50005.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995640.0,
+        "open": 50007.4995,
+        "high": 50015.001,
+        "low": 50004.999,
+        "close": 50010.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995700.0,
+        "open": 50012.49925,
+        "high": 50020.0015,
+        "low": 50009.9985,
+        "close": 50015.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995760.0,
+        "open": 50017.499,
+        "high": 50025.002,
+        "low": 50014.998,
+        "close": 50020.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995820.0,
+        "open": 50022.49875,
+        "high": 50030.0025,
+        "low": 50019.9975,
+        "close": 50025.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995880.0,
+        "open": 50027.4985,
+        "high": 50035.003,
+        "low": 50024.997,
+        "close": 50030.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899995940.0,
+        "open": 50032.49824999999,
+        "high": 50040.00349999999,
+        "low": 50029.996499999994,
+        "close": 50034.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996000.0,
+        "open": 50037.49799999999,
+        "high": 50045.00399999999,
+        "low": 50034.99599999999,
+        "close": 50039.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996060.0,
+        "open": 49957.502,
+        "high": 49964.996,
+        "low": 49955.004,
+        "close": 49960.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996120.0,
+        "open": 49962.50175,
+        "high": 49969.9965,
+        "low": 49960.0035,
+        "close": 49965.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996180.0,
+        "open": 49967.5015,
+        "high": 49974.997,
+        "low": 49965.003,
+        "close": 49970.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996240.0,
+        "open": 49972.50125,
+        "high": 49979.9975,
+        "low": 49970.0025,
+        "close": 49975.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996300.0,
+        "open": 49977.501000000004,
+        "high": 49984.998,
+        "low": 49975.002,
+        "close": 49980.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996360.0,
+        "open": 49982.50075,
+        "high": 49989.9985,
+        "low": 49980.0015,
+        "close": 49985.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996420.0,
+        "open": 49987.5005,
+        "high": 49994.998999999996,
+        "low": 49985.001000000004,
+        "close": 49990.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996480.0,
+        "open": 49992.50025,
+        "high": 49999.9995,
+        "low": 49990.0005,
+        "close": 49995.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996540.0,
+        "open": 49997.5,
+        "high": 50005.0,
+        "low": 49995.0,
+        "close": 50000.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996600.0,
+        "open": 50002.49975,
+        "high": 50010.0005,
+        "low": 49999.9995,
+        "close": 50005.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996660.0,
+        "open": 50007.4995,
+        "high": 50015.001,
+        "low": 50004.999,
+        "close": 50010.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996720.0,
+        "open": 50012.49925,
+        "high": 50020.0015,
+        "low": 50009.9985,
+        "close": 50015.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996780.0,
+        "open": 50017.499,
+        "high": 50025.002,
+        "low": 50014.998,
+        "close": 50020.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996840.0,
+        "open": 50022.49875,
+        "high": 50030.0025,
+        "low": 50019.9975,
+        "close": 50025.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996900.0,
+        "open": 50027.4985,
+        "high": 50035.003,
+        "low": 50024.997,
+        "close": 50030.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899996960.0,
+        "open": 50032.49824999999,
+        "high": 50040.00349999999,
+        "low": 50029.996499999994,
+        "close": 50034.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997020.0,
+        "open": 50037.49799999999,
+        "high": 50045.00399999999,
+        "low": 50034.99599999999,
+        "close": 50039.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997080.0,
+        "open": 49957.502,
+        "high": 49964.996,
+        "low": 49955.004,
+        "close": 49960.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997140.0,
+        "open": 49962.50175,
+        "high": 49969.9965,
+        "low": 49960.0035,
+        "close": 49965.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997200.0,
+        "open": 49967.5015,
+        "high": 49974.997,
+        "low": 49965.003,
+        "close": 49970.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997260.0,
+        "open": 49972.50125,
+        "high": 49979.9975,
+        "low": 49970.0025,
+        "close": 49975.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997320.0,
+        "open": 49977.501000000004,
+        "high": 49984.998,
+        "low": 49975.002,
+        "close": 49980.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997380.0,
+        "open": 49982.50075,
+        "high": 49989.9985,
+        "low": 49980.0015,
+        "close": 49985.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997440.0,
+        "open": 49987.5005,
+        "high": 49994.998999999996,
+        "low": 49985.001000000004,
+        "close": 49990.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997500.0,
+        "open": 49992.50025,
+        "high": 49999.9995,
+        "low": 49990.0005,
+        "close": 49995.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997560.0,
+        "open": 49997.5,
+        "high": 50005.0,
+        "low": 49995.0,
+        "close": 50000.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997620.0,
+        "open": 50002.49975,
+        "high": 50010.0005,
+        "low": 49999.9995,
+        "close": 50005.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997680.0,
+        "open": 50007.4995,
+        "high": 50015.001,
+        "low": 50004.999,
+        "close": 50010.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997740.0,
+        "open": 50012.49925,
+        "high": 50020.0015,
+        "low": 50009.9985,
+        "close": 50015.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997800.0,
+        "open": 50017.499,
+        "high": 50025.002,
+        "low": 50014.998,
+        "close": 50020.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997860.0,
+        "open": 50022.49875,
+        "high": 50030.0025,
+        "low": 50019.9975,
+        "close": 50025.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997920.0,
+        "open": 50027.4985,
+        "high": 50035.003,
+        "low": 50024.997,
+        "close": 50030.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899997980.0,
+        "open": 50032.49824999999,
+        "high": 50040.00349999999,
+        "low": 50029.996499999994,
+        "close": 50034.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998040.0,
+        "open": 50037.49799999999,
+        "high": 50045.00399999999,
+        "low": 50034.99599999999,
+        "close": 50039.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998100.0,
+        "open": 49957.502,
+        "high": 49964.996,
+        "low": 49955.004,
+        "close": 49960.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998160.0,
+        "open": 49962.50175,
+        "high": 49969.9965,
+        "low": 49960.0035,
+        "close": 49965.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998220.0,
+        "open": 49967.5015,
+        "high": 49974.997,
+        "low": 49965.003,
+        "close": 49970.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998280.0,
+        "open": 49972.50125,
+        "high": 49979.9975,
+        "low": 49970.0025,
+        "close": 49975.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998340.0,
+        "open": 49977.501000000004,
+        "high": 49984.998,
+        "low": 49975.002,
+        "close": 49980.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998400.0,
+        "open": 49982.50075,
+        "high": 49989.9985,
+        "low": 49980.0015,
+        "close": 49985.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998460.0,
+        "open": 49987.5005,
+        "high": 49994.998999999996,
+        "low": 49985.001000000004,
+        "close": 49990.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998520.0,
+        "open": 49992.50025,
+        "high": 49999.9995,
+        "low": 49990.0005,
+        "close": 49995.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998580.0,
+        "open": 49997.5,
+        "high": 50005.0,
+        "low": 49995.0,
+        "close": 50000.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998640.0,
+        "open": 50002.49975,
+        "high": 50010.0005,
+        "low": 49999.9995,
+        "close": 50005.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998700.0,
+        "open": 50007.4995,
+        "high": 50015.001,
+        "low": 50004.999,
+        "close": 50010.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998760.0,
+        "open": 50012.49925,
+        "high": 50020.0015,
+        "low": 50009.9985,
+        "close": 50015.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998820.0,
+        "open": 50017.499,
+        "high": 50025.002,
+        "low": 50014.998,
+        "close": 50020.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998880.0,
+        "open": 50022.49875,
+        "high": 50030.0025,
+        "low": 50019.9975,
+        "close": 50025.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899998940.0,
+        "open": 50027.4985,
+        "high": 50035.003,
+        "low": 50024.997,
+        "close": 50030.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999000.0,
+        "open": 50032.49824999999,
+        "high": 50040.00349999999,
+        "low": 50029.996499999994,
+        "close": 50034.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999060.0,
+        "open": 50037.49799999999,
+        "high": 50045.00399999999,
+        "low": 50034.99599999999,
+        "close": 50039.99999999999,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999120.0,
+        "open": 49957.502,
+        "high": 49964.996,
+        "low": 49955.004,
+        "close": 49960.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999180.0,
+        "open": 49962.50175,
+        "high": 49969.9965,
+        "low": 49960.0035,
+        "close": 49965.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999240.0,
+        "open": 49967.5015,
+        "high": 49974.997,
+        "low": 49965.003,
+        "close": 49970.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999300.0,
+        "open": 49972.50125,
+        "high": 49979.9975,
+        "low": 49970.0025,
+        "close": 49975.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999360.0,
+        "open": 49977.501000000004,
+        "high": 49984.998,
+        "low": 49975.002,
+        "close": 49980.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999420.0,
+        "open": 49982.50075,
+        "high": 49989.9985,
+        "low": 49980.0015,
+        "close": 49985.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999480.0,
+        "open": 49987.5005,
+        "high": 49994.998999999996,
+        "low": 49985.001000000004,
+        "close": 49990.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999540.0,
+        "open": 49992.50025,
+        "high": 49999.9995,
+        "low": 49990.0005,
+        "close": 49995.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999600.0,
+        "open": 49997.5,
+        "high": 50005.0,
+        "low": 49995.0,
+        "close": 50000.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999660.0,
+        "open": 50002.49975,
+        "high": 50010.0005,
+        "low": 49999.9995,
+        "close": 50005.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999720.0,
+        "open": 50007.4995,
+        "high": 50015.001,
+        "low": 50004.999,
+        "close": 50010.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999780.0,
+        "open": 50012.49925,
+        "high": 50020.0015,
+        "low": 50009.9985,
+        "close": 50015.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999840.0,
+        "open": 50017.499,
+        "high": 50025.002,
+        "low": 50014.998,
+        "close": 50020.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999900.0,
+        "open": 50022.49875,
+        "high": 50030.0025,
+        "low": 50019.9975,
+        "close": 50025.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      },
+      {
+        "time": 1899999960.0,
+        "open": 50027.4985,
+        "high": 50035.003,
+        "low": 50024.997,
+        "close": 50030.0,
+        "known_at": 1900000025.0,
+        "source": "COINBASE_EXCHANGE_REST",
+        "quality": "source",
+        "complete": true
+      }
+    ],
+    "emas": [
+      {
+        "time": 1899994020.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994080.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994140.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994200.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994260.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994320.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994380.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994440.0,
+        "e9": null,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994500.0,
+        "e9": 49983.355443199995,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994560.0,
+        "e9": 49987.68435456,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994620.0,
+        "e9": 49992.147483648,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994680.0,
+        "e9": 49996.7179869184,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994740.0,
+        "e9": 50001.374389534714,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994800.0,
+        "e9": 50006.09951162777,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994860.0,
+        "e9": 50010.87960930222,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994920.0,
+        "e9": 50015.703687441775,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899994980.0,
+        "e9": 50020.56294995342,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995040.0,
+        "e9": 50008.450359962735,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995100.0,
+        "e9": 49999.76028797019,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995160.0,
+        "e9": 49993.80823037615,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995220.0,
+        "e9": 49990.046584300915,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995280.0,
+        "e9": 49988.03726744073,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995340.0,
+        "e9": 49987.429813952585,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995400.0,
+        "e9": 49987.94385116207,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995460.0,
+        "e9": 49989.35508092966,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995520.0,
+        "e9": 49991.48406474372,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995580.0,
+        "e9": 49994.18725179498,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995640.0,
+        "e9": 49997.34980143599,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995700.0,
+        "e9": 50000.87984114879,
+        "e30": null,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995760.0,
+        "e9": 50004.70387291903,
+        "e30": 49993.699020955195,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995820.0,
+        "e9": 50008.76309833523,
+        "e30": 49995.71843895809,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995880.0,
+        "e9": 50013.010478668184,
+        "e30": 49997.930152573696,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899995940.0,
+        "e9": 50017.40838293455,
+        "e30": 50000.32175563346,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996000.0,
+        "e9": 50021.926706347636,
+        "e30": 50002.88164236678,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996060.0,
+        "e9": 50009.54136507811,
+        "e30": 50000.11508479473,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996120.0,
+        "e9": 50000.63309206249,
+        "e30": 49997.84959545313,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996180.0,
+        "e9": 49994.50647364999,
+        "e30": 49996.05284735938,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996240.0,
+        "e9": 49990.60517891999,
+        "e30": 49994.69459914265,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996300.0,
+        "e9": 49988.484143136,
+        "e30": 49993.74656048828,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996360.0,
+        "e9": 49987.787314508794,
+        "e30": 49993.18226626323,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996420.0,
+        "e9": 49988.22985160704,
+        "e30": 49992.97695876238,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996480.0,
+        "e9": 49989.58388128563,
+        "e30": 49993.10747755191,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996540.0,
+        "e9": 49991.66710502851,
+        "e30": 49993.55215641953,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996600.0,
+        "e9": 49994.33368402281,
+        "e30": 49994.29072697311,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996660.0,
+        "e9": 49997.46694721824,
+        "e30": 49995.30422845871,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996720.0,
+        "e9": 50000.973557774596,
+        "e30": 49996.57492339686,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996780.0,
+        "e9": 50004.77884621968,
+        "e30": 49998.08621866158,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996840.0,
+        "e9": 50008.82307697574,
+        "e30": 49999.82259165115,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996900.0,
+        "e9": 50013.05846158059,
+        "e30": 50001.76952122204,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899996960.0,
+        "e9": 50017.446769264476,
+        "e30": 50003.91342307869,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997020.0,
+        "e9": 50021.957415411576,
+        "e30": 50006.24158933167,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997080.0,
+        "e9": 50009.565932329264,
+        "e30": 50003.25826098769,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997140.0,
+        "e9": 50000.65274586341,
+        "e30": 50000.78998608526,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997200.0,
+        "e9": 49994.52219669073,
+        "e30": 49998.80353537008,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997260.0,
+        "e9": 49990.61775735258,
+        "e30": 49997.26782341072,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997320.0,
+        "e9": 49988.49420588206,
+        "e30": 49996.15377028745,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997380.0,
+        "e9": 49987.79536470565,
+        "e30": 49995.43417220439,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997440.0,
+        "e9": 49988.23629176452,
+        "e30": 49995.08358044927,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997500.0,
+        "e9": 49989.58903341162,
+        "e30": 49995.07818816222,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997560.0,
+        "e9": 49991.6712267293,
+        "e30": 49995.39572440981,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997620.0,
+        "e9": 49994.336981383436,
+        "e30": 49996.01535509305,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997680.0,
+        "e9": 49997.46958510675,
+        "e30": 49996.91759024833,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997740.0,
+        "e9": 50000.975668085404,
+        "e30": 49998.08419732909,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997800.0,
+        "e9": 50004.78053446832,
+        "e30": 49999.49812008205,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997860.0,
+        "e9": 50008.824427574655,
+        "e30": 50001.1434026574,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997920.0,
+        "e9": 50013.059542059724,
+        "e30": 50003.00511861499,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899997980.0,
+        "e9": 50017.447633647775,
+        "e30": 50005.06930451079,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998040.0,
+        "e9": 50021.95810691822,
+        "e30": 50007.32289776816,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998100.0,
+        "e9": 50009.566485534575,
+        "e30": 50004.26980758957,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998160.0,
+        "e9": 50000.65318842766,
+        "e30": 50001.73627161605,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998220.0,
+        "e9": 49994.52255074213,
+        "e30": 49999.688770221466,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998280.0,
+        "e9": 49990.618040593705,
+        "e30": 49998.09594633621,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998340.0,
+        "e9": 49988.49443247497,
+        "e30": 49996.92846592742,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998400.0,
+        "e9": 49987.79554597997,
+        "e30": 49996.15888748049,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998460.0,
+        "e9": 49988.23643678398,
+        "e30": 49995.761539901105,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998520.0,
+        "e9": 49989.58914942718,
+        "e30": 49995.71240829458,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998580.0,
+        "e9": 49991.67131954174,
+        "e30": 49995.98902711429,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998640.0,
+        "e9": 49994.33705563339,
+        "e30": 49996.57038020369,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998700.0,
+        "e9": 49997.46964450671,
+        "e30": 49997.43680728732,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998760.0,
+        "e9": 50000.97571560537,
+        "e30": 49998.56991649459,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998820.0,
+        "e9": 50004.78057248429,
+        "e30": 49999.9525025272,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998880.0,
+        "e9": 50008.82445798743,
+        "e30": 50001.56847010609,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899998940.0,
+        "e9": 50013.059566389944,
+        "e30": 50003.402762357306,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999000.0,
+        "e9": 50017.44765311195,
+        "e30": 50005.44129381813,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999060.0,
+        "e9": 50021.95812248956,
+        "e30": 50007.670887765344,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999120.0,
+        "e9": 50009.56649799165,
+        "e30": 50004.59534661919,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999180.0,
+        "e9": 50000.65319839332,
+        "e30": 50002.04080812763,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999240.0,
+        "e9": 49994.522558714656,
+        "e30": 49999.97365921617,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999300.0,
+        "e9": 49990.61804697172,
+        "e30": 49998.36245539577,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999360.0,
+        "e9": 49988.49443757738,
+        "e30": 49997.17778085411,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999420.0,
+        "e9": 49987.7955500619,
+        "e30": 49996.392117573196,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999480.0,
+        "e9": 49988.23644004952,
+        "e30": 49995.979722891054,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999540.0,
+        "e9": 49989.58915203962,
+        "e30": 49995.9165149626,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999600.0,
+        "e9": 49991.67132163169,
+        "e30": 49996.17996561017,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999660.0,
+        "e9": 49994.337057305354,
+        "e30": 49996.74900008694,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999720.0,
+        "e9": 49997.469645844285,
+        "e30": 49997.603903307136,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999780.0,
+        "e9": 50000.97571667543,
+        "e30": 49998.72623212603,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999840.0,
+        "e9": 50004.780573340344,
+        "e30": 50000.098733279185,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999900.0,
+        "e9": 50008.82445867227,
+        "e30": 50001.70526661601,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      },
+      {
+        "time": 1899999960.0,
+        "e9": 50013.059566937816,
+        "e30": 50003.530733285945,
+        "basis": "COMPLETED_SOURCE_BARS",
+        "segment_start": 1899994020.0
+      }
+    ],
+    "targets": [
+      {
+        "ticker": "KXBTC15M-1900000800",
+        "target": 50000.0,
+        "start_ts": 1899999900.0,
+        "close_ts": 1900000800.0,
+        "observed_at": 1900000025.0
+      }
+    ],
+    "observed_candle": {
+      "time": 1900000020,
+      "open": 50000.0,
+      "high": 50000.0,
+      "low": 50000.0,
+      "close": 50000.0,
+      "complete": false,
+      "quality": "sampled",
+      "source": "COINBASE_PUBLIC_TICK_SAMPLES",
+      "known_at": 1900000031.1,
+      "first_tick_at": 1900000024.9,
+      "last_tick_at": 1900000031.0,
+      "sample_count": 2
+    },
+    "quotes": [
+      {
+        "time": 1900000025.0,
+        "ticker": "KXBTC15M-1900000800",
+        "yes_bid": 0.19,
+        "yes_ask": 0.2,
+        "no_bid": 0.8,
+        "no_ask": 0.81
+      },
+      {
+        "time": 1900000031.1,
+        "ticker": "KXBTC15M-1900000800",
+        "yes_bid": 0.19,
+        "yes_ask": 0.2,
+        "no_bid": 0.8,
+        "no_ask": 0.81
+      }
+    ],
+    "positions": [],
+    "trades": [],
+    "commands": [],
+    "feed": [],
+    "accounting": {},
+    "clock": {
+      "verified": false,
+      "estimated": true,
+      "close_ts": 1900000800.0,
+      "valid_until": 1900000037.1,
+      "status": "LISTED CONTRACT TIME \u00b7 LOCAL DISPLAY ESTIMATE"
+    },
+    "looking_glass": {
+      "version": "LOOKING_GLASS_V3_ROLLING_PHYSICAL",
+      "observations": {
+        "ema9_direction": "UP",
+        "ema9_slope_per_min": 4.235108265544113,
+        "source": "LATEST_TWO_CONTIGUOUS_COMPLETED_COINBASE_EMA9_BARS",
+        "execution_authority": false
+      },
+      "status": "PARTIAL",
+      "reason": "HISTORICAL SHAPES \u00b7 NOT PRICE PREDICTIONS \u00b7 DISPLAY ONLY",
+      "ticker": "KXBTC15M-1900000800",
+      "close_ts": 1900000800.0,
+      "source_ts": 1900000031.0,
+      "valid_until": 1900000034.0,
+      "horizon_mode": "ROLLING_PHYSICAL",
+      "projection_scope": "BTC_EMA9_PHYSICAL_ONLY",
+      "horizon_seconds": 900,
+      "horizon_end_ts": 1900000931.0,
+      "execution_authority": false,
+      "probabilities_calibrated": false,
+      "active_pattern": null,
+      "research": {
+        "as_issued": []
+      },
+      "paths": [
+        {
+          "id": "HISTORICAL_1899995820_0",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50009.99999999999,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 50014.99999999999,
+              "e9": 50010.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 49935.0,
+              "e9": 49995.47135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 49940.0,
+              "e9": 49984.37708711535
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 49945.0,
+              "e9": 49976.501669692276
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 49950.0,
+              "e9": 49971.20133575382
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 49955.0,
+              "e9": 49967.96106860306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 49960.0,
+              "e9": 49966.36885488244
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 49965.0,
+              "e9": 49966.09508390595
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 49970.0,
+              "e9": 49966.87606712476
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 49975.0,
+              "e9": 49968.50085369981
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.0,
+              "e9": 49970.800682959845
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.0,
+              "e9": 49973.640546367875
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 49976.9124370943
+            }
+          ],
+          "historical_source_start_ts": 1899995820.0,
+          "historical_source_end_ts": 1899996780.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899995820",
+            "COINBASE_COMPLETED_1899995880",
+            "COINBASE_COMPLETED_1899995940",
+            "COINBASE_COMPLETED_1899996000",
+            "COINBASE_COMPLETED_1899996060",
+            "COINBASE_COMPLETED_1899996120",
+            "COINBASE_COMPLETED_1899996180",
+            "COINBASE_COMPLETED_1899996240",
+            "COINBASE_COMPLETED_1899996300",
+            "COINBASE_COMPLETED_1899996360",
+            "COINBASE_COMPLETED_1899996420",
+            "COINBASE_COMPLETED_1899996480",
+            "COINBASE_COMPLETED_1899996540",
+            "COINBASE_COMPLETED_1899996600",
+            "COINBASE_COMPLETED_1899996660",
+            "COINBASE_COMPLETED_1899996720"
+          ],
+          "reference_start_ts": 1899995820.0,
+          "reference_end_ts": 1899996780.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899996180_1",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50010.0,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 50015.0,
+              "e9": 50010.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 50020.0,
+              "e9": 50012.47135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 50025.0,
+              "e9": 50014.977087115345
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 50030.0,
+              "e9": 50017.98166969228
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 50035.0,
+              "e9": 50021.385335753825
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 50040.0,
+              "e9": 50025.10826860306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 50045.0,
+              "e9": 50029.08661488244
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 50050.0,
+              "e9": 50033.269291905955
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 50055.0,
+              "e9": 50037.61543352476
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 50060.0,
+              "e9": 50042.09234681981
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 50064.99999999999,
+              "e9": 50046.67387745585
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 50069.99999999999,
+              "e9": 50051.33910196467
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 50039.07128157174
+            }
+          ],
+          "historical_source_start_ts": 1899996180.0,
+          "historical_source_end_ts": 1899997140.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899996180",
+            "COINBASE_COMPLETED_1899996240",
+            "COINBASE_COMPLETED_1899996300",
+            "COINBASE_COMPLETED_1899996360",
+            "COINBASE_COMPLETED_1899996420",
+            "COINBASE_COMPLETED_1899996480",
+            "COINBASE_COMPLETED_1899996540",
+            "COINBASE_COMPLETED_1899996600",
+            "COINBASE_COMPLETED_1899996660",
+            "COINBASE_COMPLETED_1899996720",
+            "COINBASE_COMPLETED_1899996780",
+            "COINBASE_COMPLETED_1899996840",
+            "COINBASE_COMPLETED_1899996900",
+            "COINBASE_COMPLETED_1899996960",
+            "COINBASE_COMPLETED_1899997020",
+            "COINBASE_COMPLETED_1899997080"
+          ],
+          "reference_start_ts": 1899996180.0,
+          "reference_end_ts": 1899997140.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899996540_2",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50010.0,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 50015.0,
+              "e9": 50010.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 50020.0,
+              "e9": 50012.47135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 50025.0,
+              "e9": 50014.977087115345
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 50030.0,
+              "e9": 50017.98166969228
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 50034.99999999999,
+              "e9": 50021.385335753825
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 50039.99999999999,
+              "e9": 50025.10826860306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 49960.0,
+              "e9": 50012.08661488244
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 49965.0,
+              "e9": 50002.66929190596
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 49970.0,
+              "e9": 49996.13543352477
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 49975.0,
+              "e9": 49991.908346819815
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.0,
+              "e9": 49989.526677455855
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.0,
+              "e9": 49988.62134196468
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 49988.897073571745
+            }
+          ],
+          "historical_source_start_ts": 1899996540.0,
+          "historical_source_end_ts": 1899997500.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899996540",
+            "COINBASE_COMPLETED_1899996600",
+            "COINBASE_COMPLETED_1899996660",
+            "COINBASE_COMPLETED_1899996720",
+            "COINBASE_COMPLETED_1899996780",
+            "COINBASE_COMPLETED_1899996840",
+            "COINBASE_COMPLETED_1899996900",
+            "COINBASE_COMPLETED_1899996960",
+            "COINBASE_COMPLETED_1899997020",
+            "COINBASE_COMPLETED_1899997080",
+            "COINBASE_COMPLETED_1899997140",
+            "COINBASE_COMPLETED_1899997200",
+            "COINBASE_COMPLETED_1899997260",
+            "COINBASE_COMPLETED_1899997320",
+            "COINBASE_COMPLETED_1899997380",
+            "COINBASE_COMPLETED_1899997440"
+          ],
+          "reference_start_ts": 1899996540.0,
+          "reference_end_ts": 1899997500.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899996900_3",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50004.99999999999,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50009.99999999999,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 49930.0,
+              "e9": 49993.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 49935.0,
+              "e9": 49981.87135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 49940.0,
+              "e9": 49973.49708711535
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 49945.0,
+              "e9": 49967.79766969228
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 49950.0,
+              "e9": 49964.238135753825
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 49955.0,
+              "e9": 49962.39050860306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 49960.0,
+              "e9": 49961.912406882446
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 49965.0,
+              "e9": 49962.52992550596
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 49970.0,
+              "e9": 49964.02394040477
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 49975.0,
+              "e9": 49966.219152323814
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.0,
+              "e9": 49968.97532185905
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.0,
+              "e9": 49972.18025748724
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 49975.744205989795
+            }
+          ],
+          "historical_source_start_ts": 1899996900.0,
+          "historical_source_end_ts": 1899997860.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899996900",
+            "COINBASE_COMPLETED_1899996960",
+            "COINBASE_COMPLETED_1899997020",
+            "COINBASE_COMPLETED_1899997080",
+            "COINBASE_COMPLETED_1899997140",
+            "COINBASE_COMPLETED_1899997200",
+            "COINBASE_COMPLETED_1899997260",
+            "COINBASE_COMPLETED_1899997320",
+            "COINBASE_COMPLETED_1899997380",
+            "COINBASE_COMPLETED_1899997440",
+            "COINBASE_COMPLETED_1899997500",
+            "COINBASE_COMPLETED_1899997560",
+            "COINBASE_COMPLETED_1899997620",
+            "COINBASE_COMPLETED_1899997680",
+            "COINBASE_COMPLETED_1899997740",
+            "COINBASE_COMPLETED_1899997800"
+          ],
+          "reference_start_ts": 1899996900.0,
+          "reference_end_ts": 1899997860.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899997260_4",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50010.0,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 50015.0,
+              "e9": 50010.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 50020.0,
+              "e9": 50012.47135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 50025.0,
+              "e9": 50014.977087115345
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 50030.0,
+              "e9": 50017.98166969228
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 50035.0,
+              "e9": 50021.385335753825
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 50040.0,
+              "e9": 50025.10826860306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 50045.0,
+              "e9": 50029.08661488244
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 50050.0,
+              "e9": 50033.269291905955
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 50055.0,
+              "e9": 50037.61543352476
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 50059.99999999999,
+              "e9": 50042.09234681981
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 50064.99999999999,
+              "e9": 50046.67387745585
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.0,
+              "e9": 50034.33910196468
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 50025.47128157174
+            }
+          ],
+          "historical_source_start_ts": 1899997260.0,
+          "historical_source_end_ts": 1899998220.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899997260",
+            "COINBASE_COMPLETED_1899997320",
+            "COINBASE_COMPLETED_1899997380",
+            "COINBASE_COMPLETED_1899997440",
+            "COINBASE_COMPLETED_1899997500",
+            "COINBASE_COMPLETED_1899997560",
+            "COINBASE_COMPLETED_1899997620",
+            "COINBASE_COMPLETED_1899997680",
+            "COINBASE_COMPLETED_1899997740",
+            "COINBASE_COMPLETED_1899997800",
+            "COINBASE_COMPLETED_1899997860",
+            "COINBASE_COMPLETED_1899997920",
+            "COINBASE_COMPLETED_1899997980",
+            "COINBASE_COMPLETED_1899998040",
+            "COINBASE_COMPLETED_1899998100",
+            "COINBASE_COMPLETED_1899998160"
+          ],
+          "reference_start_ts": 1899997260.0,
+          "reference_end_ts": 1899998220.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899997620_5",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50010.0,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 50015.0,
+              "e9": 50010.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 50020.0,
+              "e9": 50012.47135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 50025.0,
+              "e9": 50014.977087115345
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 50029.99999999999,
+              "e9": 50017.98166969227
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 50034.99999999999,
+              "e9": 50021.38533575382
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 49955.0,
+              "e9": 50008.10826860306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 49960.0,
+              "e9": 49998.486614882444
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 49965.0,
+              "e9": 49991.78929190595
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 49970.0,
+              "e9": 49987.43143352476
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 49975.0,
+              "e9": 49984.94514681981
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.0,
+              "e9": 49983.95611745585
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.0,
+              "e9": 49984.16489396468
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 49985.331915171744
+            }
+          ],
+          "historical_source_start_ts": 1899997620.0,
+          "historical_source_end_ts": 1899998580.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899997620",
+            "COINBASE_COMPLETED_1899997680",
+            "COINBASE_COMPLETED_1899997740",
+            "COINBASE_COMPLETED_1899997800",
+            "COINBASE_COMPLETED_1899997860",
+            "COINBASE_COMPLETED_1899997920",
+            "COINBASE_COMPLETED_1899997980",
+            "COINBASE_COMPLETED_1899998040",
+            "COINBASE_COMPLETED_1899998100",
+            "COINBASE_COMPLETED_1899998160",
+            "COINBASE_COMPLETED_1899998220",
+            "COINBASE_COMPLETED_1899998280",
+            "COINBASE_COMPLETED_1899998340",
+            "COINBASE_COMPLETED_1899998400",
+            "COINBASE_COMPLETED_1899998460",
+            "COINBASE_COMPLETED_1899998520"
+          ],
+          "reference_start_ts": 1899997620.0,
+          "reference_end_ts": 1899998580.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899997980_6",
+          "family": "ROTATION_STALL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 49925.00000000001,
+              "e9": 49992.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 49930.00000000001,
+              "e9": 49979.98919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 49935.00000000001,
+              "e9": 49970.991358894185
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 49940.00000000001,
+              "e9": 49964.79308711535
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 49945.00000000001,
+              "e9": 49960.83446969228
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 49950.00000000001,
+              "e9": 49958.667575753825
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 49955.00000000001,
+              "e9": 49957.93406060306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 49960.00000000001,
+              "e9": 49958.34724848245
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 49965.00000000001,
+              "e9": 49959.67779878596
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 49970.00000000001,
+              "e9": 49961.74223902877
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 49975.00000000001,
+              "e9": 49964.39379122302
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.00000000001,
+              "e9": 49967.515032978416
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.00000000001,
+              "e9": 49971.012026382734
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.00000000001,
+              "e9": 49974.809621106186
+            }
+          ],
+          "historical_source_start_ts": 1899997980.0,
+          "historical_source_end_ts": 1899998940.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899997980",
+            "COINBASE_COMPLETED_1899998040",
+            "COINBASE_COMPLETED_1899998100",
+            "COINBASE_COMPLETED_1899998160",
+            "COINBASE_COMPLETED_1899998220",
+            "COINBASE_COMPLETED_1899998280",
+            "COINBASE_COMPLETED_1899998340",
+            "COINBASE_COMPLETED_1899998400",
+            "COINBASE_COMPLETED_1899998460",
+            "COINBASE_COMPLETED_1899998520",
+            "COINBASE_COMPLETED_1899998580",
+            "COINBASE_COMPLETED_1899998640",
+            "COINBASE_COMPLETED_1899998700",
+            "COINBASE_COMPLETED_1899998760",
+            "COINBASE_COMPLETED_1899998820",
+            "COINBASE_COMPLETED_1899998880"
+          ],
+          "reference_start_ts": 1899997980.0,
+          "reference_end_ts": 1899998940.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899998340_7",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50010.0,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 50015.0,
+              "e9": 50010.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 50020.0,
+              "e9": 50012.47135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 50025.0,
+              "e9": 50014.977087115345
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 50030.0,
+              "e9": 50017.98166969228
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 50035.0,
+              "e9": 50021.385335753825
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 50040.0,
+              "e9": 50025.10826860306
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 50045.0,
+              "e9": 50029.08661488244
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 50050.0,
+              "e9": 50033.269291905955
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 50054.99999999999,
+              "e9": 50037.61543352476
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 50059.99999999999,
+              "e9": 50042.09234681981
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.0,
+              "e9": 50029.67387745585
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.0,
+              "e9": 50020.739101964675
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 50014.59128157174
+            }
+          ],
+          "historical_source_start_ts": 1899998340.0,
+          "historical_source_end_ts": 1899999300.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899998340",
+            "COINBASE_COMPLETED_1899998400",
+            "COINBASE_COMPLETED_1899998460",
+            "COINBASE_COMPLETED_1899998520",
+            "COINBASE_COMPLETED_1899998580",
+            "COINBASE_COMPLETED_1899998640",
+            "COINBASE_COMPLETED_1899998700",
+            "COINBASE_COMPLETED_1899998760",
+            "COINBASE_COMPLETED_1899998820",
+            "COINBASE_COMPLETED_1899998880",
+            "COINBASE_COMPLETED_1899998940",
+            "COINBASE_COMPLETED_1899999000",
+            "COINBASE_COMPLETED_1899999060",
+            "COINBASE_COMPLETED_1899999120",
+            "COINBASE_COMPLETED_1899999180",
+            "COINBASE_COMPLETED_1899999240"
+          ],
+          "reference_start_ts": 1899998340.0,
+          "reference_end_ts": 1899999300.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899998700_8",
+          "family": "REVERSAL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 50005.0,
+              "e9": 50009.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 50010.0,
+              "e9": 50009.48649827216
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 50015.0,
+              "e9": 50010.58919861773
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 50020.0,
+              "e9": 50012.47135889418
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 50024.99999999999,
+              "e9": 50014.977087115345
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 50029.99999999999,
+              "e9": 50017.98166969227
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 49950.0,
+              "e9": 50004.38533575382
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 49955.0,
+              "e9": 49994.50826860305
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 49960.0,
+              "e9": 49987.60661488244
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 49965.0,
+              "e9": 49983.085291905954
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 49970.0,
+              "e9": 49980.46823352476
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 49975.0,
+              "e9": 49979.37458681981
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.0,
+              "e9": 49979.49966945585
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.0,
+              "e9": 49980.59973556468
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.0,
+              "e9": 49982.47978845175
+            }
+          ],
+          "historical_source_start_ts": 1899998700.0,
+          "historical_source_end_ts": 1899999660.0,
+          "probability": null,
+          "execution_authority": false,
+          "reference_ids": [
+            "COINBASE_COMPLETED_1899998700",
+            "COINBASE_COMPLETED_1899998760",
+            "COINBASE_COMPLETED_1899998820",
+            "COINBASE_COMPLETED_1899998880",
+            "COINBASE_COMPLETED_1899998940",
+            "COINBASE_COMPLETED_1899999000",
+            "COINBASE_COMPLETED_1899999060",
+            "COINBASE_COMPLETED_1899999120",
+            "COINBASE_COMPLETED_1899999180",
+            "COINBASE_COMPLETED_1899999240",
+            "COINBASE_COMPLETED_1899999300",
+            "COINBASE_COMPLETED_1899999360",
+            "COINBASE_COMPLETED_1899999420",
+            "COINBASE_COMPLETED_1899999480",
+            "COINBASE_COMPLETED_1899999540",
+            "COINBASE_COMPLETED_1899999600"
+          ],
+          "reference_start_ts": 1899998700.0,
+          "reference_end_ts": 1899999660.0,
+          "reference_known_by_ts": 1900000031.0,
+          "reference_alignment": "PROFILE_START_AT_ISSUE_TIME",
+          "reference_duration_seconds": 900,
+          "time_stretched": false,
+          "repeated": false
+        },
+        {
+          "id": "HISTORICAL_1899999060_9",
+          "family": "ROTATION_STALL",
+          "conditional": true,
+          "points": [
+            {
+              "time": 1900000031.0,
+              "btc": 50000.0,
+              "e9": 50010.447653550254
+            },
+            {
+              "time": 1900000091.0,
+              "btc": 49920.00000000001,
+              "e9": 49992.3581228402
+            },
+            {
+              "time": 1900000151.0,
+              "btc": 49925.00000000001,
+              "e9": 49978.886498272164
+            },
+            {
+              "time": 1900000211.0,
+              "btc": 49930.00000000001,
+              "e9": 49969.109198617734
+            },
+            {
+              "time": 1900000271.0,
+              "btc": 49935.00000000001,
+              "e9": 49962.28735889419
+            },
+            {
+              "time": 1900000331.0,
+              "btc": 49940.00000000001,
+              "e9": 49957.82988711535
+            },
+            {
+              "time": 1900000391.0,
+              "btc": 49945.00000000001,
+              "e9": 49955.26390969229
+            },
+            {
+              "time": 1900000451.0,
+              "btc": 49950.00000000001,
+              "e9": 49954.21112775383
+            },
+            {
+              "time": 1900000511.0,
+              "btc": 49955.00000000001,
+              "e9": 49954.36890220307
+            },
+            {
+              "time": 1900000571.0,
+              "btc": 49960.00000000001,
+              "e9": 49955.495121762455
+            },
+            {
+              "time": 1900000631.0,
+              "btc": 49965.00000000001,
+              "e9": 49957.39609740997
+            },
+            {
+              "time": 1900000691.0,
+              "btc": 49970.00000000001,
+              "e9": 49959.91687792798
+            },
+            {
+              "time": 1900000751.0,
+              "btc": 49975.00000000001,
+              "e9": 49962.933502342385
+            },
+            {
+              "time": 1900000811.0,
+              "btc": 49980.00000000001,
+              "e9": 49966.34680187391
+            },
+            {
+              "time": 1900000871.0,
+              "btc": 49985.00000000001,
+              "e9": 49970.077441499125
+            },
+            {
+              "time": 1900000931.0,
+              "btc": 49990.00000000001,
+              "e9": 49974.0619531993
+            }
+          ],
+          "historical_source_start_ts": 1899999060.0,
+          "historical_source_end_ts": 1900000020.0,
+          "probability": null,
+          "execution_authority": false
+        }
+      ],
+      "kind": "HISTORICAL_COMPARISON",
+      "comparison_ready": true,
+      "anchor": {
+        "issued_at": 1900000031.0,
+        "btc": 50000.0,
+        "ema9": 50010.447653550254,
+        "ema9_basis": "FORMING_SOURCE_TICK",
+        "completed_bars": 100,
+        "segment_start_ts": 1899994020.0
+      }
+    },
+    "history": {
+      "available_completed_minutes": 100,
+      "contiguous_completed": 100,
+      "source_anchor_contiguous": 100,
+      "ema9_ready": true,
+      "ema30_ready": true,
+      "status": "CURRENT"
+    },
+    "health": {
+      "price": {
+        "status": "CURRENT",
+        "updated": 1900000031.0,
+        "reason": "Coinbase public ticker"
+      },
+      "physical": {
+        "status": "CURRENT",
+        "updated": 1900000031.0,
+        "reason": "Completed public candles; gaps preserved"
+      },
+      "quotes": {
+        "status": "CURRENT",
+        "updated": 1900000031.1,
+        "reason": "Kalshi public book \u00b7 display only"
+      }
+    },
+    "chart_helper": {
+      "adviser_only": true,
+      "execution_authority": false,
+      "source": "PUBLIC_MARKET_DATA",
+      "sampling": "VIEWER_REQUESTED",
+      "bot_state": "SEPARATE",
+      "quote_authority": false,
+      "source_errors": {}
+    }
+  },
+  "history_version": "51def441ca2cd6bb39f3e8e1",
+  "history_unchanged": false,
+  "lease_until": 1900000061.1,
+  "poll_after_ms": 6000
+}

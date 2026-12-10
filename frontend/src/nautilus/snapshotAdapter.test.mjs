@@ -10,6 +10,7 @@ const emptyQuotes = { yes: { bid: null, ask: null }, no: { bid: null, ask: null 
 const expectedQuotes = { yes: { bid: .19, ask: .2 }, no: { bid: .79, ask: .8 } };
 const account = { positions: [{ id: 'practice-1', asset: 'BTC', contractId: 'BTC-1', side: 'YES' }] };
 const packet = (positions = []) => ({
+  mode: 'PAPER_ONLY', readonly: true,
   asset: { symbol: 'BTC' }, run: { stopped: false, review: false, fresh: true },
   market: { ticker: 'BTC-1', fresh: true, close_ts: now + 300, time: now, btc: 100000 },
   quote: { ticker: 'BTC-1', source: 'KALSHI_PUBLIC_BOOK', fresh: true, valid_until: now + 2, ...book,

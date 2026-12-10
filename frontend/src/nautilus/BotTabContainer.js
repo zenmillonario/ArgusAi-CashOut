@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BotWorkspace, { FleetWorkspace } from './BotWorkspace';
-import { adaptNativeSnapshot, accountMarks, BOT_ASSETS } from './snapshotAdapter';
+import { adaptNativeSnapshot, adaptChartHelper, accountMarks, BOT_ASSETS } from './snapshotAdapter';
 import { calculateAccountSummary, practiceTradeHistory, quotePurchase } from './practiceEngine';
-import { preferNewerPracticeLedger, roomAssetsToPoll, roomPollingInterval, startVisiblePolling } from './roomPolling.mjs';
+import { FLEET_ASSETS, preferNewerPracticeLedger, roomAssetsToPoll, roomPollingInterval, startVisiblePolling } from './roomPolling.mjs';
+import { botChartIsCurrent, mergeChartHelper, startChartHelperPolling } from './chartHelper.mjs';
 
 // Only transient read failures are quiet; explicit user writes are never retried.
 function isTransientReadError(error) {
@@ -26,6 +27,14 @@ export function loadNautilusChart() {
 
 export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [feeds, setFeeds] = useState({});
+  const [helpers, setHelpers] = useState({});
+  const [fleetFocus, setFleetFocus] = useState(null);
+  const feedsRef = useRef(feeds);
+  const helpersRef = useRef(helpers);
+  const viewerId = useRef(null);
+  if (!viewerId.current) viewerId.current = crypto.randomUUID();
+  feedsRef.current = feeds;
+  helpersRef.current = helpers;
   const [clockTick, setClockTick] = useState(Date.now());
   const [ledger, setLedger] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -38,6 +47,10 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const isFleet = asset === 'FLEET';
+  const helperAssetKey = (isFleet ? (fleetFocus ? [fleetFocus] : FLEET_ASSETS) : [asset])
+    .filter(symbol => BOT_ASSETS.includes(symbol)).join(',');
+  const knownHelperAssetKey = helperAssetKey.split(',')
+    .filter(symbol => Object.prototype.hasOwnProperty.call(feeds, symbol)).join(',');
   const pollInterval = roomPollingInterval(asset);
   const polledAssetKey = roomAssetsToPoll(asset, ledger?.account?.positions, BOT_ASSETS).join(',');
   const polledAssets = useMemo(() => polledAssetKey.split(',').filter(Boolean), [polledAssetKey]);
@@ -142,6 +155,14 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
       });
     }, pollInterval);
   }, [request, polledAssets, pollInterval, isFleet]);
+  useEffect(() => startChartHelperPolling({
+    assets: knownHelperAssetKey.split(',').filter(Boolean), viewerId: viewerId.current, request,
+    getBotFeed: symbol => feedsRef.current[symbol],
+    getHelper: symbol => helpersRef.current[symbol],
+    acceptHelper: (symbol, packet) => setHelpers(previous => ({
+      ...previous, [symbol]: mergeChartHelper(previous[symbol], packet, symbol),
+    })),
+  }), [knownHelperAssetKey, request]);
   useEffect(() => {
     // Retry initial loading until an account arrives, then poll only while
     // open practice positions require it. Preserve the last confirmed ledger.
@@ -207,9 +228,13 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
     try { return [symbol, adaptNativeSnapshot(feed.snapshot, symbol, { state: feed.state || 'offline', receivedAt: feed.receivedAt, now: Date.now() / 1000 })]; }
     catch (_) { return [symbol, adaptNativeSnapshot(null, symbol)]; }
   })), [feeds, clockTick]);
+  const chartSnapshots = useMemo(() => Object.fromEntries(BOT_ASSETS.map(symbol => {
+    if (botChartIsCurrent(feeds[symbol], clockTick / 1000)) return [symbol, snapshots[symbol]];
+    return [symbol, adaptChartHelper(helpers[symbol], symbol, clockTick / 1000) || snapshots[symbol]];
+  })), [feeds, helpers, snapshots, clockTick]);
   if (isFleet) return <section id="cashout-bot-room" role="tabpanel" aria-labelledby="tab-bot-FLEET" ref={root} className={`cashout-room-shell ${expanded ? 'cashout-room-expanded' : ''}`}>
     {error && <div className="cashout-room-notice" role="status">{error}<button onClick={() => setError('')} aria-label="Dismiss status">×</button></div>}
-    <FleetWorkspace snapshots={snapshots} now={clockTick} fullscreen={fullscreen || expanded} onRequestFullscreen={toggleFullscreen} />
+    <FleetWorkspace snapshots={snapshots} chartSnapshots={chartSnapshots} now={clockTick} fullscreen={fullscreen || expanded} onRequestFullscreen={toggleFullscreen} onFocusedAssetChange={setFleetFocus} />
   </section>;
   const account = ledger?.account;
   const summary = account ? calculateAccountSummary(account, accountMarks(account, snapshots)) : {};
@@ -227,7 +252,7 @@ export default function BotTabContainer({ asset, currentUser, apiBase }) {
   };
   return <section id="cashout-bot-room" role="tabpanel" aria-labelledby={`tab-bot-${asset}`} ref={root} className={`cashout-room-shell ${expanded ? 'cashout-room-expanded' : ''}`}>
     {notice && <div className="cashout-room-notice" role="status">{notice}<button onClick={() => { setError(''); setAccountError(''); setChatError(''); }} aria-label="Dismiss status">×</button></div>}
-    <BotWorkspace currentUser={currentUser} chatMode="community" asset={asset} snapshot={snapshot} account={account} practice={practice} chatMessages={messages} fullscreen={fullscreen || expanded}
+    <BotWorkspace currentUser={currentUser} chatMode="community" asset={asset} snapshot={snapshot} chartSnapshot={chartSnapshots[asset]} account={account} practice={practice} chatMessages={messages} fullscreen={fullscreen || expanded}
       onRequestFullscreen={toggleFullscreen}
       onBuyPractice={values => command('buy', values)}
       onClosePractice={positionId => command('close', { positionId })}
