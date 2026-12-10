@@ -79,6 +79,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
   const [failure, setFailure] = useState('');
   const [placement, setPlacement] = useState(null);
   const [sonar, setSonar] = useState({ entry: null, contact: null, exit: null });
+  const entryTradeRef = useRef(null);
   const sonarMemory = useRef({ initialized: false, closed: new Set(), orbitAt: null, contact: null, exit: null });
   const latestModeRef = useRef(mode);
   latestModeRef.current = mode;
@@ -133,14 +134,24 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
         ? { left: x, top: y, label, side } : null;
     const open = (packet.positions || []).find(p => p.ticker===packet.market?.ticker &&
       p.state !== 'AWAIT_OFFICIAL_SETTLEMENT' && p.closed !== true);
-    const candidate = chart.selected || (open &&
+    const selected = chart.selected && [...(packet.trades || []), ...(packet.positions || [])]
+      .find(trade => idOf(trade) === idOf(chart.selected));
+    const candidate = selected || (open &&
       ((packet.trades || []).find(t => idOf(t) === idOf(open)) || open));
-    const marker = candidate && (chart.markers || []).find(m =>
-      m.event === 'entry' && idOf(m.trade) === idOf(candidate));
-    const entry = marker ? coord(marker.x, marker.y,
-      'ENTRY '+marker.trade.side+' · '+Math.round(Number(marker.trade.entry_ask)*100)+'¢'+
-      (marker.annotation?' · CANDLE':''), marker.trade.side) : null;
-    const point = v => v ? coord(chart.x(v.time),chart.y(v.price),'OBSERVED','CONTACT') : null;
+    // Entry details live outside the canvas and remain available while panning.
+    // Marker geometry still comes exclusively from the native event renderer.
+    entryTradeRef.current = candidate || null;
+    const observation = candidate && chart.entryBtcView(candidate);
+    const entry = candidate && ['YES', 'NO'].includes(candidate.side) &&
+      Number.isFinite(candidate.entry_ts) && Number.isFinite(candidate.entry_ask) ? {
+        key: idOf(candidate), runKey: chart.runKey(), side: candidate.side, time: candidate.entry_ts,
+        price: candidate.entry_ask, selected: Boolean(selected),
+        exit: candidate.closed === true && Number.isFinite(candidate.exit_ts)
+          ? candidate.exit_bid : null,
+        note: !observation ? 'Candle placement' : observation.source_conflict ? 'Source review' : null,
+      } : null;
+    const point = v => v && Number.isFinite(chart.range?.low) && Number.isFinite(chart.range?.high)
+      ? coord(chart.x(v.time),chart.y(v.price),'OBSERVED','CONTACT') : null;
     const contact = point(memory.contact), exit = point(memory.exit);
     const next = { entry, contact, exit };
     setSonar(old => JSON.stringify(old) === JSON.stringify(next) ? old : next);
@@ -154,8 +165,12 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
     const mount = () => {
       if (disposed || chartRef.current || !window.NautilusChart || !canvasRef.current || !tooltipRef.current) return;
       try {
-        const chart = new window.NautilusChart(canvasRef.current, tooltipRef.current, trade => selectRef.current?.(trade));
+        const chart = new window.NautilusChart(canvasRef.current, tooltipRef.current, trade => {
+          if (selectRef.current) selectRef.current(trade);
+          else chartRef.current?.inspect(trade);
+        });
         chart.focusVisual = true;
+        chart.showTradeLabels = false;
         chart.fontScale = compactChart ? 0.78 : window.innerWidth <= 540 ? 0.88 : 1.1;
         configureLookingGlassDisplay(chart, asset);
         chart.showLookingGlassInfo = false;
@@ -189,7 +204,7 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
 
   useEffect(() => {
     if (chartRef.current) {
-      try { configureLookingGlassDisplay(chartRef.current, asset); chartRef.current.setData(native || { run: { run_id: `offline-${asset}` }, candles: [], emas: [], trades: [], quotes: [], market: {} }); setFailure(''); }
+      try { configureLookingGlassDisplay(chartRef.current, asset); chartRef.current.setData(native || { run: { run_id: `offline-${asset}` }, candles: [], emas: [], trades: [], quotes: [], market: {} }); updateSonar(chartRef.current); setFailure(''); }
       catch (error) { setFailure('This chart snapshot is incomplete. Waiting for the next update.'); }
     }
   }, [native, asset, chartRef, ready, mode]);
@@ -222,19 +237,37 @@ function NautilusCanvas({ native, span, television, asset, mode, onSelectTrade, 
   }, [television, chartRef, ready, compactChart]);
 
   const hasData = Array.isArray(native?.candles) && native.candles.length > 0;
-  return <div className="nw-chart-host">
+  return <>
+    {!compactChart && ready && hasData && !failure && sonar.entry?.runKey &&
+      sonar.entry.runKey === (native?.run?.run_id ?? native?.run?.name) &&
+      <div className="nw-entry-strip" role="group" aria-label="Bot trade on chart">
+      <span className="nw-entry-context">{sonar.entry.selected ? 'Selected trade' : 'PAPER entry'}</span>
+      <strong className={`nw-entry-side nw-entry-side-${sonar.entry.side.toLowerCase()}`}>{sonar.entry.side}</strong>
+      <span className="nw-entry-value">{cents(sonar.entry.price)} <small>entry</small></span>
+      <time>{clock(sonar.entry.time)} ET</time>
+      {valid(sonar.entry.exit) && <span className="nw-entry-value"><small>Exit</small> {cents(sonar.entry.exit)}</span>}
+      {sonar.entry.note && <span className="nw-entry-note">{sonar.entry.note}</span>}
+      <button type="button" className="nw-entry-inspect"
+        onClick={() => {
+          if (!entryTradeRef.current) return;
+          if (selectRef.current) selectRef.current(entryTradeRef.current);
+          else chartRef.current?.inspect(entryTradeRef.current);
+        }}
+        aria-label={`Inspect ${sonar.entry.side} entry at ${cents(sonar.entry.price)}, ${clock(sonar.entry.time)} Eastern`}>
+        <Icon name="target" size={13} />Inspect
+      </button>
+    </div>}
+    <div className="nw-chart-host">
     <canvas className="nw-native-canvas" ref={canvasRef} tabIndex={0} aria-label={`${asset} Nautilus chart. Arrow keys pan, plus and minus zoom, Home follows the latest data.`} />
     <div className="nw-chart-tooltip hidden" ref={tooltipRef} role="status" />
     {!compactChart && asset !== 'BTC' && ready && hasData && !failure && <MoveTracker key={asset} native={native} mode={mode} placement={placement} />}
-    {sonar.entry && <div className={`nw-sonar-pin nw-sonar-entry ${sonar.entry.side==='NO'?'nw-sonar-no':''}`}
-      style={{ left: sonar.entry.left, top: sonar.entry.top }} aria-hidden="true">
-      <i /><span>{sonar.entry.label}</span></div>}
     {sonar.contact && <div className="nw-sonar-pin nw-sonar-contact"
       style={{ left: sonar.contact.left, top: sonar.contact.top }} aria-hidden="true"><i /></div>}
     {sonar.exit && <div className="nw-sonar-pin nw-sonar-exit"
       style={{ left: sonar.exit.left, top: sonar.exit.top }} aria-hidden="true"><i /></div>}
     {(!ready || !hasData || failure) && <div className="nw-chart-empty"><div className="nw-empty-orbit"><Icon name="pulse" size={30} /></div><strong>{failure || (!ready ? 'Preparing Nautilus' : 'Waiting for market data')}</strong><span>{!failure && (hasData ? 'Opening the recorded chart' : 'The chart will appear when market observations are available.')}</span></div>}
-  </div>;
+    </div>
+  </>;
 }
 
 function BTC1HPlan({ snapshot }) {
